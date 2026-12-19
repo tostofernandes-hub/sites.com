@@ -1,0 +1,1717 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function adminEmail() {
+      return 'lorenzotfernandes@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 1 && slug.size() <= 120 && slug.matches('^[a-z0-9-]+$');
+    }
+
+    function isEmailIdValid(emailId) {
+      return emailId is string
+        && emailId.size() >= 3
+        && emailId.size() <= 200
+        && emailId == emailId.lower()
+        && emailId.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function authEmailLower() {
+      return isSignedIn() && request.auth.token.email is string
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    function isAdmin() {
+      return isVerified() && authEmailLower() == adminEmail();
+    }
+
+    function isAllowedUser() {
+      return isAdmin() || (
+        isVerified()
+        && authEmailLower().size() >= 3
+        && exists(/databases/$(database)/documents/allowedEmails/$(authEmailLower()))
+        && get(/databases/$(database)/documents/allowedEmails/$(authEmailLower())).data.active == true
+      );
+    }
+
+    function isOwner(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    function isValidHexColor(val) {
+      return val is string
+        && val.size() >= 4
+        && val.size() <= 24
+        && val.matches('^#[0-9a-fA-F]{3,8}$');
+    }
+
+    function isValidSiteTheme(data) {
+      return !('theme' in data) || (
+        data.theme is map
+        && data.theme.keys().hasOnly(['bg', 'card', 'text', 'accent'])
+        && (!('bg' in data.theme) || isValidHexColor(data.theme.bg))
+        && (!('card' in data.theme) || isValidHexColor(data.theme.card))
+        && (!('text' in data.theme) || isValidHexColor(data.theme.text))
+        && (!('accent' in data.theme) || isValidHexColor(data.theme.accent))
+      );
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS (NO DB READS) ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAllowedEmail(data, emailId) {
+      return data.keys().hasAll(['email', 'active', 'note', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['email', 'active', 'note', 'addedBy', 'createdAt', 'updatedAt'])
+        && isEmailIdValid(data.email)
+        && data.email == emailId
+        && data.active is bool
+        && data.note is string
+        && data.note.size() <= 300
+        && data.addedBy is string
+        && data.addedBy.size() >= 3
+        && data.addedBy.size() <= 200
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidMenuSite(data) {
+      return data.keys().hasAll([
+          'ownerId', 'slug', 'storeType', 'nomeRestaurante', 'subtitulo',
+          'descricaoExperiencia', 'endereco', 'horarioFuncionamento', 'modeloTema',
+          'visualModel', 'corDestaque', 'modoImagem', 'reviewsEnabled', 'publicado',
+          'totalItens', 'itensComImagem', 'itensSemImagem', 'totalCategorias',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerEmail', 'slug', 'storeType', 'nomeRestaurante', 'subtitulo',
+          'descricaoExperiencia', 'endereco', 'horarioFuncionamento', 'modeloTema',
+          'visualModel', 'corDestaque', 'theme', 'modoImagem', 'reviewsEnabled', 'giftWrapPrice', 'publicado',
+          'totalItens', 'itensComImagem', 'itensSemImagem', 'totalCategorias',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && (!('ownerEmail' in data) || (data.ownerEmail is string && data.ownerEmail.size() <= 200))
+        && isValidSlug(data.slug)
+        && data.storeType in ['food', 'roupas', 'joias', 'petshop', 'cosmeticos']
+        && data.nomeRestaurante is string
+        && data.nomeRestaurante.size() >= 1
+        && data.nomeRestaurante.size() <= 120
+        && data.subtitulo is string
+        && data.subtitulo.size() <= 200
+        && data.descricaoExperiencia is string
+        && data.descricaoExperiencia.size() <= 1000
+        && data.endereco is string
+        && data.endereco.size() <= 240
+        && data.horarioFuncionamento is string
+        && data.horarioFuncionamento.size() <= 160
+        && data.modeloTema in ['japones', 'brasileiro', 'arabe', 'neutro', 'bar-hamburgueria']
+        && data.visualModel is string
+        && data.visualModel.size() <= 80
+        && isValidHexColor(data.corDestaque)
+        && isValidSiteTheme(data)
+        && data.modoImagem in ['all', 'none', 'pick']
+        && data.reviewsEnabled is bool
+        && (!('giftWrapPrice' in data) || (data.giftWrapPrice is number && data.giftWrapPrice >= 0 && data.giftWrapPrice <= 10000))
+        && data.publicado is bool
+        && data.totalItens is number
+        && data.totalItens >= 0
+        && data.totalItens <= 10000
+        && data.itensComImagem is number
+        && data.itensComImagem >= 0
+        && data.itensComImagem <= 10000
+        && data.itensSemImagem is number
+        && data.itensSemImagem >= 0
+        && data.itensSemImagem <= 10000
+        && data.totalCategorias is number
+        && data.totalCategorias >= 0
+        && data.totalCategorias <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMenuCategory(data, menuId) {
+      return data.keys().hasAll([
+          'menuId', 'ownerId', 'nome', 'nomeTraduzido', 'icone',
+          'descricao', 'ordem', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'menuId', 'ownerId', 'nome', 'nomeTraduzido', 'icone',
+          'descricao', 'ordem', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.menuId)
+        && data.menuId == menuId
+        && isValidId(data.ownerId)
+        && (isAdmin() || data.ownerId == request.auth.uid)
+        && data.nome is string
+        && data.nome.size() >= 1
+        && data.nome.size() <= 120
+        && data.nomeTraduzido is string
+        && data.nomeTraduzido.size() <= 120
+        && data.icone is string
+        && data.icone.size() >= 1
+        && data.icone.size() <= 40
+        && data.descricao is string
+        && data.descricao.size() <= 500
+        && data.ordem is number
+        && data.ordem >= 0
+        && data.ordem <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMenuItem(data, menuId) {
+      return data.keys().hasAll([
+          'menuId', 'categoryId', 'ownerId', 'nome', 'descricao', 'preco',
+          'imagemUrl', 'imagemFonte', 'maisPedido', 'especialidade',
+          'disponivel', 'ordem', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'menuId', 'categoryId', 'ownerId', 'nome', 'descricao', 'preco',
+          'imagemUrl', 'imagemFonte', 'maisPedido', 'especialidade',
+          'disponivel', 'ordem', 'para', 'portePeso',
+          'tamanhos', 'cores', 'material', 'embalagemPresentePreco', 'volume', 'tipoPele', 'tom',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.menuId)
+        && data.menuId == menuId
+        && isValidId(data.categoryId)
+        && isValidId(data.ownerId)
+        && (isAdmin() || data.ownerId == request.auth.uid)
+        && data.nome is string
+        && data.nome.size() >= 1
+        && data.nome.size() <= 140
+        && data.descricao is string
+        && data.descricao.size() <= 600
+        && data.preco is number
+        && data.preco >= 0
+        && data.preco <= 1000000
+        && data.imagemUrl is string
+        && data.imagemUrl.size() <= 500
+        && data.imagemFonte in ['none', 'stock', 'upload']
+        && data.maisPedido is bool
+        && data.especialidade is bool
+        && data.disponivel is bool
+        && data.ordem is number
+        && data.ordem >= 0
+        && data.ordem <= 5000
+        && (!('para' in data) || (data.para is string && data.para in ['', 'caes', 'gatos', 'aves', 'peixes']))
+        && (!('portePeso' in data) || (data.portePeso is string && data.portePeso.size() <= 40))
+        && (!('tamanhos' in data) || (data.tamanhos is list && data.tamanhos.size() <= 10))
+        && (!('cores' in data) || (data.cores is list && data.cores.size() <= 12))
+        && (!('material' in data) || (data.material is string && data.material.size() <= 60))
+        && (!('embalagemPresentePreco' in data) || (data.embalagemPresentePreco is number && data.embalagemPresentePreco >= 0 && data.embalagemPresentePreco <= 10000))
+        && (!('volume' in data) || (data.volume is string && data.volume.size() <= 40))
+        && (!('tipoPele' in data) || (data.tipoPele is string && data.tipoPele.size() <= 40))
+        && (!('tom' in data) || (data.tom is string && data.tom.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidItemReview(data, menuId) {
+      return data.keys().hasAll([
+          'menuId', 'itemId', 'authorId', 'authorName',
+          'stars', 'comment', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'menuId', 'itemId', 'authorId', 'authorName',
+          'stars', 'comment', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.menuId)
+        && data.menuId == menuId
+        && isValidId(data.itemId)
+        && isValidId(data.authorId)
+        && (isAdmin() || data.authorId == request.auth.uid)
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 80
+        && data.stars is number
+        && data.stars >= 1
+        && data.stars <= 5
+        && data.comment is string
+        && data.comment.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublishedSite(data, slug) {
+      return data.keys().hasAll([
+          'menuId', 'ownerId', 'slug', 'storeType', 'nomeRestaurante', 'subtitulo',
+          'descricaoExperiencia', 'endereco', 'horarioFuncionamento', 'modeloTema',
+          'visualModel', 'corDestaque', 'modoImagem', 'reviewsEnabled', 'publicado',
+          'totalItens', 'itensComImagem', 'itensSemImagem', 'totalCategorias',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'menuId', 'ownerId', 'slug', 'storeType', 'nomeRestaurante', 'subtitulo',
+          'descricaoExperiencia', 'endereco', 'horarioFuncionamento', 'modeloTema',
+          'visualModel', 'corDestaque', 'theme', 'modoImagem', 'reviewsEnabled', 'giftWrapPrice', 'publicado',
+          'totalItens', 'itensComImagem', 'itensSemImagem', 'totalCategorias',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.menuId)
+        && isValidId(data.ownerId)
+        && (isAdmin() || data.ownerId == request.auth.uid)
+        && isValidSlug(data.slug)
+        && data.slug == slug
+        && data.storeType in ['food', 'roupas', 'joias', 'petshop', 'cosmeticos']
+        && data.nomeRestaurante is string
+        && data.nomeRestaurante.size() >= 1
+        && data.nomeRestaurante.size() <= 120
+        && data.subtitulo is string
+        && data.subtitulo.size() <= 200
+        && data.descricaoExperiencia is string
+        && data.descricaoExperiencia.size() <= 1000
+        && data.endereco is string
+        && data.endereco.size() <= 240
+        && data.horarioFuncionamento is string
+        && data.horarioFuncionamento.size() <= 160
+        && data.modeloTema in ['japones', 'brasileiro', 'arabe', 'neutro', 'bar-hamburgueria']
+        && data.visualModel is string
+        && data.visualModel.size() <= 80
+        && isValidHexColor(data.corDestaque)
+        && isValidSiteTheme(data)
+        && data.modoImagem in ['all', 'none', 'pick']
+        && data.reviewsEnabled is bool
+        && (!('giftWrapPrice' in data) || (data.giftWrapPrice is number && data.giftWrapPrice >= 0 && data.giftWrapPrice <= 10000))
+        && data.publicado == true
+        && data.totalItens is number
+        && data.totalItens >= 0
+        && data.totalItens <= 10000
+        && data.itensComImagem is number
+        && data.itensComImagem >= 0
+        && data.itensComImagem <= 10000
+        && data.itensSemImagem is number
+        && data.itensSemImagem >= 0
+        && data.itensSemImagem <= 10000
+        && data.totalCategorias is number
+        && data.totalCategorias >= 0
+        && data.totalCategorias <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublishedCategory(data, slug) {
+      return data.keys().hasAll([
+          'slug', 'ownerId', 'nome', 'nomeTraduzido', 'icone',
+          'descricao', 'ordem', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'ownerId', 'nome', 'nomeTraduzido', 'icone',
+          'descricao', 'ordem', 'createdAt', 'updatedAt'
+        ])
+        && isValidSlug(data.slug)
+        && data.slug == slug
+        && isValidId(data.ownerId)
+        && (isAdmin() || data.ownerId == request.auth.uid)
+        && data.nome is string
+        && data.nome.size() >= 1
+        && data.nome.size() <= 120
+        && data.nomeTraduzido is string
+        && data.nomeTraduzido.size() <= 120
+        && data.icone is string
+        && data.icone.size() >= 1
+        && data.icone.size() <= 40
+        && data.descricao is string
+        && data.descricao.size() <= 500
+        && data.ordem is number
+        && data.ordem >= 0
+        && data.ordem <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublishedItem(data, slug) {
+      return data.keys().hasAll([
+          'slug', 'categoryId', 'ownerId', 'nome', 'descricao', 'preco',
+          'imagemUrl', 'imagemFonte', 'maisPedido', 'especialidade',
+          'disponivel', 'ordem', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'categoryId', 'ownerId', 'nome', 'descricao', 'preco',
+          'imagemUrl', 'imagemFonte', 'maisPedido', 'especialidade',
+          'disponivel', 'ordem', 'para', 'portePeso',
+          'tamanhos', 'cores', 'material', 'embalagemPresentePreco', 'volume', 'tipoPele', 'tom',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidSlug(data.slug)
+        && data.slug == slug
+        && isValidId(data.categoryId)
+        && isValidId(data.ownerId)
+        && (isAdmin() || data.ownerId == request.auth.uid)
+        && data.nome is string
+        && data.nome.size() >= 1
+        && data.nome.size() <= 140
+        && data.descricao is string
+        && data.descricao.size() <= 600
+        && data.preco is number
+        && data.preco >= 0
+        && data.preco <= 1000000
+        && data.imagemUrl is string
+        && data.imagemUrl.size() <= 500
+        && data.imagemFonte in ['none', 'stock', 'upload']
+        && data.maisPedido is bool
+        && data.especialidade is bool
+        && data.disponivel is bool
+        && data.ordem is number
+        && data.ordem >= 0
+        && data.ordem <= 5000
+        && (!('para' in data) || (data.para is string && data.para in ['', 'caes', 'gatos', 'aves', 'peixes']))
+        && (!('portePeso' in data) || (data.portePeso is string && data.portePeso.size() <= 40))
+        && (!('tamanhos' in data) || (data.tamanhos is list && data.tamanhos.size() <= 10))
+        && (!('cores' in data) || (data.cores is list && data.cores.size() <= 12))
+        && (!('material' in data) || (data.material is string && data.material.size() <= 60))
+        && (!('embalagemPresentePreco' in data) || (data.embalagemPresentePreco is number && data.embalagemPresentePreco >= 0 && data.embalagemPresentePreco <= 10000))
+        && (!('volume' in data) || (data.volume is string && data.volume.size() <= 40))
+        && (!('tipoPele' in data) || (data.tipoPele is string && data.tipoPele.size() <= 40))
+        && (!('tom' in data) || (data.tom is string && data.tom.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublishedReview(data, slug) {
+      return data.keys().hasAll([
+          'slug', 'itemId', 'authorId', 'authorName',
+          'stars', 'comment', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'itemId', 'authorId', 'authorName',
+          'stars', 'comment', 'createdAt', 'updatedAt'
+        ])
+        && isValidSlug(data.slug)
+        && data.slug == slug
+        && isValidId(data.itemId)
+        && isValidId(data.authorId)
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 80
+        && data.stars is number
+        && data.stars >= 1
+        && data.stars <= 5
+        && data.comment is string
+        && data.comment.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteDoc(data, slug) {
+      return data.keys().hasAll([
+          'ownerId', 'slug', 'storeType', 'nomeRestaurante', 'subtitulo',
+          'descricaoExperiencia', 'endereco', 'horarioFuncionamento', 'modeloTema',
+          'visualModel', 'corDestaque', 'modoImagem', 'reviewsEnabled', 'publicado',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'slug', 'storeType', 'nomeRestaurante', 'subtitulo',
+          'descricaoExperiencia', 'endereco', 'horarioFuncionamento', 'modeloTema',
+          'visualModel', 'corDestaque', 'theme', 'modoImagem', 'reviewsEnabled', 'publicado',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && (isAdmin() || data.ownerId == request.auth.uid)
+        && isValidSlug(data.slug)
+        && data.slug == slug
+        && data.storeType in ['food', 'roupas', 'joias', 'petshop', 'cosmeticos']
+        && data.nomeRestaurante is string
+        && data.nomeRestaurante.size() >= 1
+        && data.nomeRestaurante.size() <= 120
+        && data.subtitulo is string
+        && data.subtitulo.size() <= 200
+        && data.descricaoExperiencia is string
+        && data.descricaoExperiencia.size() <= 1000
+        && data.endereco is string
+        && data.endereco.size() <= 240
+        && data.horarioFuncionamento is string
+        && data.horarioFuncionamento.size() <= 160
+        && data.modeloTema in ['japones', 'brasileiro', 'arabe', 'neutro', 'bar-hamburgueria']
+        && data.visualModel is string
+        && data.visualModel.size() <= 80
+        && isValidHexColor(data.corDestaque)
+        && isValidSiteTheme(data)
+        && data.modoImagem in ['all', 'none', 'pick']
+        && data.reviewsEnabled is bool
+        && data.publicado is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSitePhotoPack(data, slug) {
+      return data.keys().hasAll(['slug', 'ownerId', 'title', 'query', 'coverUrl', 'totalPhotos', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['slug', 'ownerId', 'title', 'query', 'coverUrl', 'totalPhotos', 'createdAt', 'updatedAt'])
+        && isValidSlug(data.slug)
+        && data.slug == slug
+        && isValidId(data.ownerId)
+        && (isAdmin() || data.ownerId == request.auth.uid)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && data.query is string
+        && data.query.size() <= 200
+        && data.coverUrl is string
+        && data.coverUrl.size() <= 500
+        && data.totalPhotos is number
+        && data.totalPhotos >= 0
+        && data.totalPhotos <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isSitePhotoPubliclyReadable(slug) {
+      return (publishedSiteExists(slug) && getPublishedSiteData(slug).publicado == true)
+        || (siteExists(slug) && getSiteData(slug).publicado == true)
+        || (agendaExists(slug) && getAgendaData(slug).publicado == true);
+    }
+
+    function isSitePhotoOwner(slug) {
+      return (publishedSiteExists(slug) && getPublishedSiteData(slug).ownerId == request.auth.uid)
+        || (siteExists(slug) && getSiteData(slug).ownerId == request.auth.uid)
+        || (agendaExists(slug) && getAgendaData(slug).ownerId == request.auth.uid);
+    }
+
+    function isValidThumbPack(data, slug) {
+      return data.keys().hasAll(['slug', 'ownerId', 'packIndex', 'items', 'byteSize', 'hash', 'updatedAt'])
+        && data.keys().hasOnly(['slug', 'ownerId', 'packIndex', 'items', 'byteSize', 'hash', 'updatedAt'])
+        && isValidSlug(data.slug)
+        && data.slug == slug
+        && isValidId(data.ownerId)
+        && (isAdmin() || data.ownerId == request.auth.uid)
+        && data.packIndex is number
+        && data.packIndex >= 1
+        && data.packIndex <= 50
+        && data.items is map
+        && data.items.size() <= 500
+        && data.byteSize is number
+        && data.byteSize >= 0
+        && data.byteSize <= 720000
+        && data.hash is string
+        && data.hash.size() >= 1
+        && data.hash.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPhotoLarge(data, slug, itemId) {
+      return data.keys().hasAll(['slug', 'ownerId', 'itemId', 'dataUrl', 'mimeType', 'byteSize', 'hash', 'updatedAt'])
+        && data.keys().hasOnly(['slug', 'ownerId', 'itemId', 'dataUrl', 'mimeType', 'byteSize', 'hash', 'updatedAt'])
+        && isValidSlug(data.slug)
+        && data.slug == slug
+        && isValidId(data.itemId)
+        && data.itemId == itemId
+        && isValidId(data.ownerId)
+        && (isAdmin() || data.ownerId == request.auth.uid)
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 20
+        && data.dataUrl.size() <= 100000
+        && data.mimeType in ['image/webp', 'image/jpeg']
+        && data.byteSize is number
+        && data.byteSize >= 0
+        && data.byteSize <= 100000
+        && data.hash is string
+        && data.hash.size() >= 1
+        && data.hash.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRascunho(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'storeType', 'payloadJson', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'storeType', 'payloadJson', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && (isAdmin() || data.ownerId == request.auth.uid)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.storeType in ['food', 'roupas', 'joias', 'petshop', 'cosmeticos']
+        && data.payloadJson is string
+        && data.payloadJson.size() <= 20000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDateStr(dateStr) {
+      return dateStr is string
+        && dateStr.size() == 10
+        && dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidCustomerUser(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'nome', 'whatsapp', 'email', 'lgpdConsent', 'lgpdAcceptedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'nome', 'whatsapp', 'email', 'lgpdConsent', 'lgpdAcceptedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.nome is string
+        && data.nome.size() >= 1
+        && data.nome.size() <= 120
+        && data.whatsapp is string
+        && data.whatsapp.size() >= 8
+        && data.whatsapp.size() <= 30
+        && isEmailIdValid(data.email)
+        && data.lgpdConsent == true
+        && data.lgpdAcceptedAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAgendaDoc(data, slug) {
+      return data.keys().hasAll([
+          'slug', 'ownerId', 'ownerEmail', 'businessType', 'visualModel', 'nome',
+          'whatsapp', 'endereco', 'instagram', 'heroImage', 'servicos', 'profissionais',
+          'horarioSemana', 'almoco', 'slotMinutos', 'antecedenciaMin', 'diasAFrente',
+          'cancelamentoPrazoMin', 'diasBloqueados', 'reviewsEnabled', 'publicado',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'ownerId', 'ownerEmail', 'businessType', 'visualModel', 'nome',
+          'whatsapp', 'endereco', 'instagram', 'sobre', 'heroImage', 'theme', 'servicos', 'profissionais',
+          'horarioSemana', 'almoco', 'slotMinutos', 'antecedenciaMin', 'diasAFrente',
+          'cancelamentoPrazoMin', 'diasBloqueados', 'datasEspeciais', 'reviewsEnabled', 'publicado',
+          'lastOwnerSeenAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidSlug(data.slug)
+        && data.slug == slug
+        && isValidId(data.ownerId)
+        && data.ownerEmail is string
+        && data.ownerEmail.size() <= 200
+        && data.businessType in ['barbearia', 'salao', 'estetica', 'clinica', 'personal']
+        && data.visualModel in ['barbearia', 'atelier', 'clinica', 'pulso', 'neutro']
+        && data.nome is string
+        && data.nome.size() >= 1
+        && data.nome.size() <= 120
+        && data.whatsapp is string
+        && data.whatsapp.size() <= 40
+        && data.endereco is string
+        && data.endereco.size() <= 240
+        && data.instagram is string
+        && data.instagram.size() <= 120
+        && (!('sobre' in data) || (data.sobre is string && data.sobre.size() <= 280))
+        && data.heroImage is string
+        && data.heroImage.size() <= 500
+        && isValidSiteTheme(data)
+        && data.servicos is list
+        && data.servicos.size() <= 100
+        && data.profissionais is list
+        && data.profissionais.size() >= 1
+        && data.profissionais.size() <= 50
+        && data.horarioSemana is map
+        && data.almoco is map
+        && data.slotMinutos in [15, 30, 60]
+        && data.antecedenciaMin is number
+        && data.antecedenciaMin >= 0
+        && data.antecedenciaMin <= 43200
+        && data.diasAFrente is number
+        && data.diasAFrente >= 1
+        && data.diasAFrente <= 180
+        && data.cancelamentoPrazoMin is number
+        && data.cancelamentoPrazoMin >= 0
+        && data.cancelamentoPrazoMin <= 10080
+        && data.diasBloqueados is list
+        && data.diasBloqueados.size() <= 365
+        && (!('datasEspeciais' in data) || (data.datasEspeciais is list && data.datasEspeciais.size() <= 100))
+        && data.reviewsEnabled is bool
+        && data.publicado is bool
+        && (!('lastOwnerSeenAt' in data) || data.lastOwnerSeenAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAgendaDay(data, dateStr) {
+      return data.keys().hasAll(['dateStr', 'slots'])
+        && data.keys().hasOnly(['dateStr', 'slots', 'blockedAllDay'])
+        && isValidDateStr(data.dateStr)
+        && data.dateStr == dateStr
+        && data.slots is map
+        && data.slots.size() <= 500
+        && (!('blockedAllDay' in data) || data.blockedAllDay is bool);
+    }
+
+    function isValidAgendaBooking(data, slug) {
+      return data.keys().hasAll([
+          'agendaSlug', 'customerUid', 'nome', 'whatsapp', 'email', 'servicos',
+          'profissionalId', 'profissionalNome', 'dataStr', 'horaInicio', 'slotKey',
+          'dataHora', 'duracaoMin', 'total', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'agendaSlug', 'customerUid', 'nome', 'whatsapp', 'email', 'servicos',
+          'profissionalId', 'profissionalNome', 'dataStr', 'horaInicio', 'slotKey', 'slotKeys',
+          'dataHora', 'duracaoMin', 'total', 'status', 'motivoCancelamento', 'foraDoNovoHorario',
+          'anonymized', 'reviewed', 'isManual', 'createdAt', 'updatedAt'
+        ])
+        && isValidSlug(data.agendaSlug)
+        && data.agendaSlug == slug
+        && isValidId(data.customerUid)
+        && data.nome is string
+        && data.nome.size() >= 1
+        && data.nome.size() <= 120
+        && data.whatsapp is string
+        && data.whatsapp.size() <= 40
+        && data.email is string
+        && data.email.size() <= 200
+        && data.servicos is list
+        && data.servicos.size() >= 1
+        && data.servicos.size() <= 30
+        && data.profissionalId is string
+        && data.profissionalId.size() >= 1
+        && data.profissionalId.size() <= 128
+        && data.profissionalNome is string
+        && data.profissionalNome.size() >= 1
+        && data.profissionalNome.size() <= 120
+        && isValidDateStr(data.dataStr)
+        && data.horaInicio is string
+        && data.horaInicio.matches('^[0-9]{2}:[0-9]{2}$')
+        && data.slotKey is string
+        && data.slotKey.size() >= 5
+        && data.slotKey.size() <= 160
+        && (!('slotKeys' in data) || (data.slotKeys is list && data.slotKeys.size() <= 40))
+        && data.dataHora is timestamp
+        && data.duracaoMin is number
+        && data.duracaoMin >= 5
+        && data.duracaoMin <= 600
+        && data.total is number
+        && data.total >= 0
+        && data.total <= 100000
+        && data.status in ['confirmado', 'cancelado_cliente', 'cancelado_estabelecimento', 'concluido']
+        && (!('motivoCancelamento' in data) || (data.motivoCancelamento is string && data.motivoCancelamento.size() <= 300))
+        && (!('foraDoNovoHorario' in data) || data.foraDoNovoHorario is bool)
+        && (!('anonymized' in data) || data.anonymized is bool)
+        && (!('reviewed' in data) || data.reviewed is bool)
+        && (!('isManual' in data) || data.isManual is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAgendaReview(data, slug, reviewId) {
+      return data.keys().hasAll([
+          'agendaSlug', 'bookingId', 'customerUid', 'customerName', 'stars', 'comment', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'agendaSlug', 'bookingId', 'customerUid', 'customerName', 'stars', 'comment', 'createdAt'
+        ])
+        && isValidSlug(data.agendaSlug)
+        && data.agendaSlug == slug
+        && isValidId(data.bookingId)
+        && data.bookingId == reviewId
+        && isValidId(data.customerUid)
+        && data.customerName is string
+        && data.customerName.size() >= 1
+        && data.customerName.size() <= 120
+        && data.stars is number
+        && data.stars >= 1
+        && data.stars <= 5
+        && data.comment is string
+        && data.comment.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    // --- RELATIONAL HELPERS ---
+    function agendaExists(slug) {
+      return exists(/databases/$(database)/documents/agendas/$(slug));
+    }
+
+    function getAgendaData(slug) {
+      return get(/databases/$(database)/documents/agendas/$(slug)).data;
+    }
+    function menuExists(menuId) {
+      return exists(/databases/$(database)/documents/menus/$(menuId));
+    }
+
+    function getMenuData(menuId) {
+      return get(/databases/$(database)/documents/menus/$(menuId)).data;
+    }
+
+    function menuExistsAfter(menuId) {
+      return existsAfter(/databases/$(database)/documents/menus/$(menuId));
+    }
+
+    function getMenuAfterData(menuId) {
+      return getAfter(/databases/$(database)/documents/menus/$(menuId)).data;
+    }
+
+    function publishedSiteExists(slug) {
+      return exists(/databases/$(database)/documents/published_sites/$(slug));
+    }
+
+    function getPublishedSiteData(slug) {
+      return get(/databases/$(database)/documents/published_sites/$(slug)).data;
+    }
+
+    function publishedSiteExistsAfter(slug) {
+      return existsAfter(/databases/$(database)/documents/published_sites/$(slug));
+    }
+
+    function getPublishedSiteAfterData(slug) {
+      return getAfter(/databases/$(database)/documents/published_sites/$(slug)).data;
+    }
+
+    function siteExists(slug) {
+      return exists(/databases/$(database)/documents/sites/$(slug));
+    }
+
+    function getSiteData(slug) {
+      return get(/databases/$(database)/documents/sites/$(slug)).data;
+    }
+
+    function siteExistsAfter(slug) {
+      return existsAfter(/databases/$(database)/documents/sites/$(slug));
+    }
+
+    function getSiteAfterData(slug) {
+      return getAfter(/databases/$(database)/documents/sites/$(slug)).data;
+    }
+
+    // --- TESTE DE CONEXÃO DO SDK NA INICIALIZAÇÃO ---
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // --- ALLOWLIST DE E-MAILS AUTORIZADOS ---
+    match /allowedEmails/{emailId} {
+      allow get: if isAdmin() || (isSignedIn() && isEmailIdValid(emailId) && authEmailLower() == emailId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isEmailIdValid(emailId)
+        && isValidAllowedEmail(incoming(), emailId)
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isEmailIdValid(emailId)
+        && isValidAllowedEmail(incoming(), emailId)
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['active', 'note', 'addedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isEmailIdValid(emailId);
+    }
+
+    // --- PRIVATE USER PROFILES (PII ISOLATED) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || isOwner(userId));
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // --- OWNER MENUS & STORES (ADMIN TEM READ/CREATE/UPDATE/DELETE GLOBAL) ---
+    match /menus/{menuId} {
+      allow get: if isValidId(menuId)
+        && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin()
+        || (isAllowedUser() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(menuId)
+        && isValidMenuSite(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (isAllowedUser() && incoming().ownerId == request.auth.uid));
+      allow update: if isValidId(menuId)
+        && isValidMenuSite(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (isAllowedUser() && existing().ownerId == request.auth.uid)
+        )
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'ownerEmail', 'slug', 'storeType', 'nomeRestaurante', 'subtitulo', 'descricaoExperiencia',
+            'endereco', 'horarioFuncionamento', 'modeloTema', 'visualModel',
+            'corDestaque', 'theme', 'modoImagem', 'reviewsEnabled', 'publicado', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'ownerEmail', 'modoImagem', 'totalItens', 'itensComImagem', 'itensSemImagem', 'totalCategorias', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['publicado', 'updatedAt'])
+        );
+      allow delete: if isValidId(menuId)
+        && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid));
+
+      match /categories/{categoryId} {
+        allow get: if isValidId(menuId)
+          && isValidId(categoryId)
+          && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid));
+        allow list: if isValidId(menuId)
+          && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid));
+        allow create: if isValidId(menuId)
+          && isValidId(categoryId)
+          && isValidMenuCategory(incoming(), menuId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && menuExistsAfter(menuId)
+          && (
+            isAdmin()
+            || (isAllowedUser() && getMenuAfterData(menuId).ownerId == request.auth.uid)
+          );
+        allow update: if isValidId(menuId)
+          && isValidId(categoryId)
+          && isValidMenuCategory(incoming(), menuId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().menuId == existing().menuId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'nome', 'nomeTraduzido', 'icone', 'descricao', 'ordem', 'updatedAt'
+          ])
+          && menuExists(menuId)
+          && (
+            isAdmin()
+            || (isAllowedUser() && existing().ownerId == request.auth.uid && getMenuData(menuId).ownerId == request.auth.uid)
+          );
+        allow delete: if isValidId(menuId)
+          && isValidId(categoryId)
+          && (
+            isAdmin()
+            || (
+              isAllowedUser()
+              && existing().ownerId == request.auth.uid
+              && menuExists(menuId)
+              && getMenuData(menuId).ownerId == request.auth.uid
+            )
+          );
+      }
+
+      match /items/{itemId} {
+        allow get: if isValidId(menuId)
+          && isValidId(itemId)
+          && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid));
+        allow list: if isValidId(menuId)
+          && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid));
+        allow create: if isValidId(menuId)
+          && isValidId(itemId)
+          && isValidMenuItem(incoming(), menuId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && menuExistsAfter(menuId)
+          && existsAfter(/databases/$(database)/documents/menus/$(menuId)/categories/$(incoming().categoryId))
+          && (
+            isAdmin()
+            || (isAllowedUser() && getMenuAfterData(menuId).ownerId == request.auth.uid)
+          );
+        allow update: if isValidId(menuId)
+          && isValidId(itemId)
+          && isValidMenuItem(incoming(), menuId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().menuId == existing().menuId
+          && incoming().categoryId == existing().categoryId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'nome', 'descricao', 'preco', 'imagemUrl', 'imagemFonte',
+            'maisPedido', 'especialidade', 'disponivel', 'ordem', 'updatedAt'
+          ])
+          && menuExists(menuId)
+          && (
+            isAdmin()
+            || (isAllowedUser() && existing().ownerId == request.auth.uid && getMenuData(menuId).ownerId == request.auth.uid)
+          );
+        allow delete: if isValidId(menuId)
+          && isValidId(itemId)
+          && (
+            isAdmin()
+            || (
+              isAllowedUser()
+              && existing().ownerId == request.auth.uid
+              && menuExists(menuId)
+              && getMenuData(menuId).ownerId == request.auth.uid
+            )
+          );
+      }
+
+      match /reviews/{reviewId} {
+        allow get: if isValidId(menuId)
+          && isValidId(reviewId)
+          && (
+            isAdmin()
+            || (isAllowedUser() && (existing().authorId == request.auth.uid || (menuExists(menuId) && getMenuData(menuId).ownerId == request.auth.uid)))
+          );
+        allow list: if isValidId(menuId)
+          && (
+            isAdmin()
+            || (isAllowedUser() && (existing().authorId == request.auth.uid || (menuExists(menuId) && getMenuData(menuId).ownerId == request.auth.uid)))
+          );
+        allow create: if isValidId(menuId)
+          && isValidId(reviewId)
+          && isValidItemReview(incoming(), menuId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && menuExists(menuId)
+          && exists(/databases/$(database)/documents/menus/$(menuId)/items/$(incoming().itemId))
+          && (
+            isAdmin()
+            || (isAllowedUser() && getMenuData(menuId).ownerId == request.auth.uid && getMenuData(menuId).reviewsEnabled == true)
+          );
+        allow update: if isValidId(menuId)
+          && isValidId(reviewId)
+          && isValidItemReview(incoming(), menuId)
+          && incoming().authorId == existing().authorId
+          && incoming().menuId == existing().menuId
+          && incoming().itemId == existing().itemId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'stars', 'comment', 'updatedAt'])
+          && menuExists(menuId)
+          && (
+            isAdmin()
+            || (isAllowedUser() && existing().authorId == request.auth.uid && getMenuData(menuId).reviewsEnabled == true)
+          );
+        allow delete: if isValidId(menuId)
+          && isValidId(reviewId)
+          && (
+            isAdmin()
+            || (isAllowedUser() && (existing().authorId == request.auth.uid || (menuExists(menuId) && getMenuData(menuId).ownerId == request.auth.uid)))
+          );
+      }
+    }
+
+    // --- PUBLICLY READABLE PUBLISHED SITES (/m/:slug — ABERTOS SEM LOGIN) ---
+    match /published_sites/{slug} {
+      allow get: if isValidSlug(slug) && (isAdmin() || resource == null || existing().publicado == true);
+      allow list: if isAdmin();
+      allow create: if isValidSlug(slug)
+        && isValidPublishedSite(incoming(), slug)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && menuExists(incoming().menuId)
+        && (
+          isAdmin()
+          || (isAllowedUser() && getMenuData(incoming().menuId).ownerId == request.auth.uid)
+        );
+      allow update: if isValidSlug(slug)
+        && isValidPublishedSite(incoming(), slug)
+        && incoming().ownerId == existing().ownerId
+        && incoming().menuId == existing().menuId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (isAllowedUser() && existing().ownerId == request.auth.uid)
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'storeType', 'nomeRestaurante', 'subtitulo', 'descricaoExperiencia',
+          'endereco', 'horarioFuncionamento', 'modeloTema', 'visualModel',
+          'corDestaque', 'theme', 'modoImagem', 'reviewsEnabled', 'publicado',
+          'totalItens', 'itensComImagem', 'itensSemImagem', 'totalCategorias', 'updatedAt'
+        ]);
+      allow delete: if isValidSlug(slug)
+        && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid));
+
+      match /categories/{categoryId} {
+        allow get: if isValidSlug(slug)
+          && isValidId(categoryId)
+          && (
+            isAdmin()
+            || (publishedSiteExists(slug) && getPublishedSiteData(slug).publicado == true)
+          );
+        allow list: if isValidSlug(slug)
+          && (
+            isAdmin()
+            || (publishedSiteExists(slug) && getPublishedSiteData(slug).publicado == true)
+          );
+        allow create: if isValidSlug(slug)
+          && isValidId(categoryId)
+          && isValidPublishedCategory(incoming(), slug)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && publishedSiteExistsAfter(slug)
+          && (
+            isAdmin()
+            || (isAllowedUser() && getPublishedSiteAfterData(slug).ownerId == request.auth.uid)
+          );
+        allow update: if isValidSlug(slug)
+          && isValidId(categoryId)
+          && isValidPublishedCategory(incoming(), slug)
+          && incoming().ownerId == existing().ownerId
+          && incoming().slug == existing().slug
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'nome', 'nomeTraduzido', 'icone', 'descricao', 'ordem', 'updatedAt'
+          ])
+          && publishedSiteExists(slug)
+          && (
+            isAdmin()
+            || (isAllowedUser() && existing().ownerId == request.auth.uid && getPublishedSiteData(slug).ownerId == request.auth.uid)
+          );
+        allow delete: if isValidSlug(slug)
+          && isValidId(categoryId)
+          && (
+            isAdmin()
+            || (
+              isAllowedUser()
+              && existing().ownerId == request.auth.uid
+              && publishedSiteExists(slug)
+              && getPublishedSiteData(slug).ownerId == request.auth.uid
+            )
+          );
+      }
+
+      match /items/{itemId} {
+        allow get: if isValidSlug(slug)
+          && isValidId(itemId)
+          && (
+            isAdmin()
+            || (publishedSiteExists(slug) && getPublishedSiteData(slug).publicado == true)
+          );
+        allow list: if isValidSlug(slug)
+          && (
+            isAdmin()
+            || (publishedSiteExists(slug) && getPublishedSiteData(slug).publicado == true)
+          );
+        allow create: if isValidSlug(slug)
+          && isValidId(itemId)
+          && isValidPublishedItem(incoming(), slug)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && publishedSiteExistsAfter(slug)
+          && existsAfter(/databases/$(database)/documents/published_sites/$(slug)/categories/$(incoming().categoryId))
+          && (
+            isAdmin()
+            || (isAllowedUser() && getPublishedSiteAfterData(slug).ownerId == request.auth.uid)
+          );
+        allow update: if isValidSlug(slug)
+          && isValidId(itemId)
+          && isValidPublishedItem(incoming(), slug)
+          && incoming().ownerId == existing().ownerId
+          && incoming().slug == existing().slug
+          && incoming().categoryId == existing().categoryId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'nome', 'descricao', 'preco', 'imagemUrl', 'imagemFonte',
+            'maisPedido', 'especialidade', 'disponivel', 'ordem', 'updatedAt'
+          ])
+          && publishedSiteExists(slug)
+          && (
+            isAdmin()
+            || (isAllowedUser() && existing().ownerId == request.auth.uid && getPublishedSiteData(slug).ownerId == request.auth.uid)
+          );
+        allow delete: if isValidSlug(slug)
+          && isValidId(itemId)
+          && (
+            isAdmin()
+            || (
+              isAllowedUser()
+              && existing().ownerId == request.auth.uid
+              && publishedSiteExists(slug)
+              && getPublishedSiteData(slug).ownerId == request.auth.uid
+            )
+          );
+      }
+
+      match /reviews/{reviewId} {
+        allow get: if isValidSlug(slug)
+          && isValidId(reviewId)
+          && (
+            isAdmin()
+            || (
+              publishedSiteExists(slug)
+              && getPublishedSiteData(slug).publicado == true
+              && getPublishedSiteData(slug).reviewsEnabled == true
+            )
+          );
+        allow list: if isValidSlug(slug)
+          && (
+            isAdmin()
+            || (
+              publishedSiteExists(slug)
+              && getPublishedSiteData(slug).publicado == true
+              && getPublishedSiteData(slug).reviewsEnabled == true
+            )
+          );
+        // Avaliações de clientes em /m/:slug não exigem login, mas validam tamanho e existência do item
+        allow create: if isValidSlug(slug)
+          && isValidId(reviewId)
+          && isValidPublishedReview(incoming(), slug)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (
+              publishedSiteExists(slug)
+              && getPublishedSiteData(slug).publicado == true
+              && getPublishedSiteData(slug).reviewsEnabled == true
+              && exists(/databases/$(database)/documents/published_sites/$(slug)/items/$(incoming().itemId))
+            )
+          );
+        allow update: if isValidSlug(slug)
+          && isValidId(reviewId)
+          && isValidPublishedReview(incoming(), slug)
+          && incoming().authorId == existing().authorId
+          && incoming().slug == existing().slug
+          && incoming().itemId == existing().itemId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'stars', 'comment', 'updatedAt'])
+          && (
+            isAdmin()
+            || (
+              isVerified()
+              && existing().authorId == request.auth.uid
+              && publishedSiteExists(slug)
+              && getPublishedSiteData(slug).publicado == true
+              && getPublishedSiteData(slug).reviewsEnabled == true
+            )
+          );
+        allow delete: if isValidSlug(slug)
+          && isValidId(reviewId)
+          && (
+            isAdmin()
+            || (isAllowedUser() && publishedSiteExists(slug) && getPublishedSiteData(slug).ownerId == request.auth.uid)
+            || (isVerified() && existing().authorId == request.auth.uid)
+          );
+      }
+    }
+
+    // --- COLEÇÕES EXIGIDAS: SITES, PHOTOPACKS, REVIEWS E RASCUNHOS ---
+    match /sites/{slug} {
+      allow get: if isValidSlug(slug)
+        && (isAdmin() || resource == null || existing().publicado == true || (isAllowedUser() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid);
+      allow create: if isValidSlug(slug)
+        && isValidSiteDoc(incoming(), slug)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (isAllowedUser() && incoming().ownerId == request.auth.uid));
+      allow update: if isValidSlug(slug)
+        && isValidSiteDoc(incoming(), slug)
+        && incoming().ownerId == existing().ownerId
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'storeType', 'nomeRestaurante', 'subtitulo', 'descricaoExperiencia',
+          'endereco', 'horarioFuncionamento', 'modeloTema', 'visualModel',
+          'corDestaque', 'theme', 'modoImagem', 'reviewsEnabled', 'publicado', 'updatedAt'
+        ]);
+      allow delete: if isValidSlug(slug)
+        && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid));
+
+      match /photoPacks/{packId} {
+        allow get: if isValidSlug(slug)
+          && isValidId(packId)
+          && (
+            isAdmin()
+            || isSitePhotoPubliclyReadable(slug)
+            || (isAllowedUser() && (isSitePhotoOwner(slug) || (resource != null && existing().ownerId == request.auth.uid)))
+          );
+        allow list: if isValidSlug(slug)
+          && (
+            isAdmin()
+            || isSitePhotoPubliclyReadable(slug)
+            || (isAllowedUser() && isSitePhotoOwner(slug))
+          );
+        allow create: if isValidSlug(slug)
+          && isValidId(packId)
+          && incoming().updatedAt == request.time
+          && (
+            (
+              packId.matches('^thumbs[0-9]+$')
+              && isValidThumbPack(incoming(), slug)
+              && (isAdmin() || (isAllowedUser() && isSitePhotoOwner(slug)))
+            )
+            || (
+              !packId.matches('^thumbs[0-9]+$')
+              && isValidSitePhotoPack(incoming(), slug)
+              && incoming().createdAt == request.time
+              && (isAdmin() || (isAllowedUser() && siteExistsAfter(slug) && getSiteAfterData(slug).ownerId == request.auth.uid))
+            )
+          );
+        allow update: if isValidSlug(slug)
+          && isValidId(packId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().slug == existing().slug
+          && incoming().updatedAt == request.time
+          && (
+            (
+              packId.matches('^thumbs[0-9]+$')
+              && isValidThumbPack(incoming(), slug)
+              && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid && isSitePhotoOwner(slug)))
+            )
+            || (
+              !packId.matches('^thumbs[0-9]+$')
+              && isValidSitePhotoPack(incoming(), slug)
+              && incoming().createdAt == existing().createdAt
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'query', 'coverUrl', 'totalPhotos', 'updatedAt'
+              ])
+              && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid && siteExists(slug) && getSiteData(slug).ownerId == request.auth.uid))
+            )
+          );
+        allow delete: if isValidSlug(slug)
+          && isValidId(packId)
+          && (
+            isAdmin()
+            || (isAllowedUser() && existing().ownerId == request.auth.uid)
+          );
+      }
+
+      match /photosLarge/{itemId} {
+        allow get: if isValidSlug(slug)
+          && isValidId(itemId)
+          && (
+            isAdmin()
+            || isSitePhotoPubliclyReadable(slug)
+            || (isAllowedUser() && (isSitePhotoOwner(slug) || (resource != null && existing().ownerId == request.auth.uid)))
+          );
+        allow list: if isValidSlug(slug)
+          && (isAdmin() || (isAllowedUser() && isSitePhotoOwner(slug)));
+        allow create: if isValidSlug(slug)
+          && isValidId(itemId)
+          && isValidPhotoLarge(incoming(), slug, itemId)
+          && incoming().updatedAt == request.time
+          && (isAdmin() || (isAllowedUser() && isSitePhotoOwner(slug)));
+        allow update: if isValidSlug(slug)
+          && isValidId(itemId)
+          && isValidPhotoLarge(incoming(), slug, itemId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().slug == existing().slug
+          && incoming().itemId == existing().itemId
+          && incoming().updatedAt == request.time
+          && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid && isSitePhotoOwner(slug)));
+        allow delete: if isValidSlug(slug)
+          && isValidId(itemId)
+          && (
+            isAdmin()
+            || (isAllowedUser() && existing().ownerId == request.auth.uid)
+          );
+      }
+
+      match /reviews/{reviewId} {
+        allow get: if isValidSlug(slug)
+          && isValidId(reviewId)
+          && (
+            isAdmin()
+            || (
+              siteExists(slug)
+              && getSiteData(slug).publicado == true
+              && getSiteData(slug).reviewsEnabled == true
+            )
+          );
+        allow list: if isValidSlug(slug)
+          && (
+            isAdmin()
+            || (
+              siteExists(slug)
+              && getSiteData(slug).publicado == true
+              && getSiteData(slug).reviewsEnabled == true
+            )
+          );
+        allow create: if isValidSlug(slug)
+          && isValidId(reviewId)
+          && isValidPublishedReview(incoming(), slug)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (
+              siteExists(slug)
+              && getSiteData(slug).publicado == true
+              && getSiteData(slug).reviewsEnabled == true
+            )
+          );
+        allow update: if isValidSlug(slug)
+          && isValidId(reviewId)
+          && isValidPublishedReview(incoming(), slug)
+          && incoming().authorId == existing().authorId
+          && incoming().slug == existing().slug
+          && incoming().itemId == existing().itemId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'stars', 'comment', 'updatedAt'])
+          && (
+            isAdmin()
+            || (
+              isVerified()
+              && existing().authorId == request.auth.uid
+              && siteExists(slug)
+              && getSiteData(slug).publicado == true
+              && getSiteData(slug).reviewsEnabled == true
+            )
+          );
+        allow delete: if isValidSlug(slug)
+          && isValidId(reviewId)
+          && (
+            isAdmin()
+            || (isAllowedUser() && siteExists(slug) && getSiteData(slug).ownerId == request.auth.uid)
+            || (isVerified() && existing().authorId == request.auth.uid)
+          );
+      }
+    }
+
+    match /rascunhos/{draftId} {
+      allow get: if isValidId(draftId)
+        && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin()
+        || (isAllowedUser() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(draftId)
+        && isValidRascunho(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (isAllowedUser() && incoming().ownerId == request.auth.uid));
+      allow update: if isValidId(draftId)
+        && isValidRascunho(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'storeType', 'payloadJson', 'updatedAt'
+        ]);
+      allow delete: if isValidId(draftId)
+        && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid));
+    }
+
+    // --- PERFIL PÚBLICO DE CLIENTES DE AGENDAMENTO (PII ISOLADA POR UID + ADMIN) ---
+    match /usuarios/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isSignedIn() && request.auth.uid == userId));
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isSignedIn()
+        && request.auth.uid == userId
+        && isValidCustomerUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isSignedIn()
+        && request.auth.uid == userId
+        && isValidCustomerUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(userId) && (isAdmin() || (isSignedIn() && request.auth.uid == userId));
+    }
+
+    // --- MÓDULO AGENDAMENTOS (/agendas/{slug}) ---
+    match /agendas/{slug} {
+      allow get: if isValidSlug(slug)
+        && (
+          isAdmin()
+          || resource == null
+          || existing().publicado == true
+          || (isAllowedUser() && existing().ownerId == request.auth.uid)
+        );
+      allow list: if isAdmin()
+        || (isAllowedUser() && existing().ownerId == request.auth.uid);
+      allow create: if isValidSlug(slug)
+        && isValidAgendaDoc(incoming(), slug)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (isAllowedUser() && incoming().ownerId == request.auth.uid));
+      allow update: if isValidSlug(slug)
+        && isValidAgendaDoc(incoming(), slug)
+        && incoming().ownerId == existing().ownerId
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid));
+      allow delete: if isValidSlug(slug)
+        && (isAdmin() || (isAllowedUser() && existing().ownerId == request.auth.uid));
+
+      match /dias/{dateStr} {
+        allow get: if isValidSlug(slug)
+          && isValidDateStr(dateStr)
+          && agendaExists(slug)
+          && (
+            isAdmin()
+            || getAgendaData(slug).publicado == true
+            || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid)
+          );
+        allow list: if isValidSlug(slug)
+          && agendaExists(slug)
+          && (
+            isAdmin()
+            || getAgendaData(slug).publicado == true
+            || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid)
+          );
+        allow create: if isValidSlug(slug)
+          && isValidDateStr(dateStr)
+          && isValidAgendaDay(incoming(), dateStr)
+          && agendaExists(slug)
+          && (
+            isAdmin()
+            || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid)
+            || (
+              isVerified()
+              && getAgendaData(slug).publicado == true
+              && incoming().keys().hasOnly(['dateStr', 'slots'])
+              && incoming().slots.size() >= 1
+              && incoming().slots.size() <= 40
+              && incoming().slots.values().hasOnly([request.auth.uid])
+            )
+          );
+        allow update: if isValidSlug(slug)
+          && isValidDateStr(dateStr)
+          && isValidAgendaDay(incoming(), dateStr)
+          && incoming().dateStr == existing().dateStr
+          && agendaExists(slug)
+          && (
+            isAdmin()
+            || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid)
+            || (
+              isVerified()
+              && getAgendaData(slug).publicado == true
+              && incoming().diff(existing()).affectedKeys().hasOnly(['slots'])
+              && (
+                (
+                  incoming().slots.diff(existing().slots).addedKeys().size() >= 1
+                  && incoming().slots.diff(existing().slots).addedKeys().size() <= 40
+                  && incoming().slots.diff(existing().slots).removedKeys().size() == 0
+                  && incoming().slots.diff(existing().slots).changedKeys().size() == 0
+                  && incoming().slots.values().hasAny([request.auth.uid])
+                ) || (
+                  incoming().slots.diff(existing().slots).removedKeys().size() >= 1
+                  && incoming().slots.diff(existing().slots).removedKeys().size() <= 40
+                  && incoming().slots.diff(existing().slots).addedKeys().size() == 0
+                  && incoming().slots.diff(existing().slots).changedKeys().size() == 0
+                  && existing().slots.values().hasAny([request.auth.uid])
+                )
+              )
+            )
+          );
+        allow delete: if isValidSlug(slug)
+          && isValidDateStr(dateStr)
+          && agendaExists(slug)
+          && (isAdmin() || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid));
+      }
+
+      match /reservas/{reservaId} {
+        allow get: if isValidSlug(slug)
+          && isValidId(reservaId)
+          && agendaExists(slug)
+          && (
+            isAdmin()
+            || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid)
+            || (isVerified() && existing().customerUid == request.auth.uid)
+          );
+        allow list: if isValidSlug(slug)
+          && agendaExists(slug)
+          && (
+            isAdmin()
+            || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid)
+            || (isVerified() && existing().customerUid == request.auth.uid)
+          );
+        allow create: if isValidSlug(slug)
+          && isValidId(reservaId)
+          && isValidAgendaBooking(incoming(), slug)
+          && incoming().status == 'confirmado'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && agendaExists(slug)
+          && (
+            isAdmin()
+            || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid)
+            || (
+              isVerified()
+              && getAgendaData(slug).publicado == true
+              && incoming().customerUid == request.auth.uid
+              && getAfter(/databases/$(database)/documents/agendas/$(slug)/dias/$(incoming().dataStr)).data.slots[incoming().slotKey] == request.auth.uid
+            )
+          );
+        allow update: if isValidSlug(slug)
+          && isValidId(reservaId)
+          && isValidAgendaBooking(incoming(), slug)
+          && incoming().agendaSlug == existing().agendaSlug
+          && incoming().customerUid == existing().customerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && agendaExists(slug)
+          && (
+            isAdmin()
+            || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid)
+            || (
+              isVerified()
+              && existing().customerUid == request.auth.uid
+              && (
+                (
+                  existing().status == 'confirmado'
+                  && incoming().status == 'cancelado_cliente'
+                  && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                  && existing().dataHora > request.time + duration.value(getAgendaData(slug).cancelamentoPrazoMin, 'm')
+                  && !(existing().slotKey in getAfter(/databases/$(database)/documents/agendas/$(slug)/dias/$(existing().dataStr)).data.slots)
+                ) || (
+                  existing().status == 'concluido'
+                  && existing().get('reviewed', false) != true
+                  && incoming().reviewed == true
+                  && incoming().diff(existing()).affectedKeys().hasOnly(['reviewed', 'updatedAt'])
+                ) || (
+                  incoming().nome == 'Conta excluída'
+                  && incoming().email == ''
+                  && incoming().whatsapp == ''
+                  && incoming().anonymized == true
+                  && incoming().diff(existing()).affectedKeys().hasOnly(['nome', 'email', 'whatsapp', 'anonymized', 'updatedAt'])
+                )
+              )
+            )
+          );
+        allow delete: if isValidSlug(slug)
+          && isValidId(reservaId)
+          && agendaExists(slug)
+          && (isAdmin() || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid));
+      }
+
+      match /avaliacoes/{reviewId} {
+        allow get: if isValidSlug(slug)
+          && isValidId(reviewId)
+          && agendaExists(slug)
+          && (
+            isAdmin()
+            || (getAgendaData(slug).publicado == true && getAgendaData(slug).reviewsEnabled == true)
+            || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid)
+          );
+        allow list: if isValidSlug(slug)
+          && agendaExists(slug)
+          && (
+            isAdmin()
+            || (getAgendaData(slug).publicado == true && getAgendaData(slug).reviewsEnabled == true)
+            || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid)
+          );
+        allow create: if isValidSlug(slug)
+          && isValidId(reviewId)
+          && isValidAgendaReview(incoming(), slug, reviewId)
+          && incoming().createdAt == request.time
+          && agendaExists(slug)
+          && getAgendaData(slug).publicado == true
+          && getAgendaData(slug).reviewsEnabled == true
+          && isVerified()
+          && incoming().customerUid == request.auth.uid
+          && exists(/databases/$(database)/documents/agendas/$(slug)/reservas/$(incoming().bookingId))
+          && get(/databases/$(database)/documents/agendas/$(slug)/reservas/$(incoming().bookingId)).data.customerUid == request.auth.uid
+          && get(/databases/$(database)/documents/agendas/$(slug)/reservas/$(incoming().bookingId)).data.status == 'concluido';
+        allow update: if false;
+        allow delete: if isValidSlug(slug)
+          && isValidId(reviewId)
+          && agendaExists(slug)
+          && (isAdmin() || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid));
+      }
+    }
+
+    // --- ESTATÍSTICAS ANÔNIMAS POR SITE (/estatisticas/{slug}/dias/{AAAA-MM-DD}) ---
+    // Apenas contadores numéricos (sem IP, nome, e-mail ou ID de visitante).
+    function isStatsSiteOwner(slug) {
+      return (publishedSiteExists(slug) && getPublishedSiteData(slug).ownerId == request.auth.uid)
+        || (siteExists(slug) && getSiteData(slug).ownerId == request.auth.uid)
+        || (agendaExists(slug) && getAgendaData(slug).ownerId == request.auth.uid);
+    }
+
+    function isValidStatKeys(data) {
+      return data.keys().hasOnly([
+        'visitas', 'itemViews', 'carrinho', 'agendar', 'agendamentos', 'whatsapp'
+      ]);
+    }
+
+    function isValidStatNumCreate(data, field) {
+      return !(field in data) || (data[field] is number && data[field] >= 0 && data[field] <= 20);
+    }
+
+    function isValidStatNumUpdate(field) {
+      return !(field in incoming().diff(existing()).affectedKeys())
+        || (
+          field in incoming()
+          && incoming()[field] is number
+          && incoming()[field] >= existing().get(field, 0)
+          && incoming()[field] <= existing().get(field, 0) + 20
+        );
+    }
+
+    function isValidItemViewsCreate(data) {
+      return !('itemViews' in data) || (
+        data.itemViews is map
+        && data.itemViews.size() <= 20
+      );
+    }
+
+    function isValidItemViewsUpdate() {
+      return !('itemViews' in incoming().diff(existing()).affectedKeys())
+        || (
+          'itemViews' in incoming()
+          && incoming().itemViews is map
+          && incoming().itemViews.size() <= 200
+          && existing().get('itemViews', {}) is map
+          && incoming().itemViews.diff(existing().get('itemViews', {})).removedKeys().size() == 0
+          && incoming().itemViews.diff(existing().get('itemViews', {})).addedKeys().size() <= 20
+          && incoming().itemViews.diff(existing().get('itemViews', {})).changedKeys().size() <= 20
+        );
+    }
+
+    match /estatisticas/{slug}/dias/{dateStr} {
+      allow get, list: if isValidSlug(slug)
+        && (isAdmin() || (isAllowedUser() && isStatsSiteOwner(slug)));
+      allow create: if isValidSlug(slug)
+        && isValidDateStr(dateStr)
+        && isValidStatKeys(incoming())
+        && incoming().keys().size() >= 1
+        && isValidStatNumCreate(incoming(), 'visitas')
+        && isValidStatNumCreate(incoming(), 'carrinho')
+        && isValidStatNumCreate(incoming(), 'agendar')
+        && isValidStatNumCreate(incoming(), 'agendamentos')
+        && isValidStatNumCreate(incoming(), 'whatsapp')
+        && isValidItemViewsCreate(incoming());
+      allow update: if isValidSlug(slug)
+        && isValidDateStr(dateStr)
+        && isValidStatKeys(incoming())
+        && incoming().keys().hasAll(existing().keys())
+        && isValidStatNumUpdate('visitas')
+        && isValidStatNumUpdate('carrinho')
+        && isValidStatNumUpdate('agendar')
+        && isValidStatNumUpdate('agendamentos')
+        && isValidStatNumUpdate('whatsapp')
+        && isValidItemViewsUpdate();
+      allow delete: if false;
+    }
+  }
+}

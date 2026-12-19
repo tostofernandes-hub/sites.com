@@ -1,0 +1,232 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    background-color: #f8fafc;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Interactive Menu Preview: Glow Cards, 1px Gradient Borders, Bottom Media Gradient Mask, Neon CTA */
+.mf-preview-card {
+  position: relative;
+  overflow: visible;
+  box-shadow: var(--pv-glow, 0 0 20px rgba(212, 175, 55, 0.15));
+  transition: box-shadow 220ms ease, transform 220ms ease, background-color 220ms ease;
+}
+
+.mf-preview-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    var(--pv-grad-start, rgba(212, 175, 55, 0.55)),
+    var(--pv-grad-mid, rgba(255, 255, 255, 0.12)) 48%,
+    var(--pv-grad-end, rgba(212, 175, 55, 0.25))
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.mf-preview-card:hover {
+  box-shadow: var(--pv-glow-hover, 0 0 30px rgba(212, 175, 55, 0.3));
+  transform: translateY(-2px);
+}
+
+.mf-preview-media {
+  position: relative;
+}
+
+.mf-preview-media.mf-media-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to right, transparent 70%, var(--card, var(--pv-card-bg, #151518)) 100%);
+  pointer-events: none;
+}
+
+.mf-preview-btn {
+  box-shadow: var(--pv-btn-glow, 0 0 16px rgba(212, 175, 55, 0.28));
+  transition: box-shadow 180ms ease, transform 180ms ease, filter 180ms ease;
+}
+
+.mf-preview-btn:hover {
+  box-shadow: var(--pv-btn-glow-hover, 0 0 24px rgba(212, 175, 55, 0.55));
+  transform: translateY(-1px);
+}
+
+.mf-section-doodles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 0;
+}
+
+.mf-card-doodles {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.mf-doodle-zone-bg {
+  z-index: 0;
+}
+
+.mf-doodle-zone-edge {
+  z-index: 10;
+}
+
+.mf-doodle-svg {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  display: block;
+  shape-rendering: geometricPrecision;
+  vector-effect: non-scaling-stroke;
+  filter:
+    drop-shadow(0 0 4px currentColor)
+    drop-shadow(0 0 8px currentColor);
+}
+
+.mf-theme-light .mf-doodle-svg {
+  filter: none;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Estilos visuais exclusivos dos 5 modelos de Agendamentos */
+.ag-barber-stripes {
+  height: 6px;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #a3262a 0px,
+    #a3262a 10px,
+    #f5efe6 10px,
+    #f5efe6 20px,
+    #1f3a5f 20px,
+    #1f3a5f 30px,
+    #f5efe6 30px,
+    #f5efe6 40px
+  );
+}
+
+.ag-ticket-card {
+  position: relative;
+  border-radius: 4px;
+}
+
+.ag-ticket-card::before,
+.ag-ticket-card::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background-color: var(--bg, #14110f);
+  transform: translateY(-50%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ag-ticket-card::before {
+  left: -8px;
+  border-right: 1px solid rgba(200, 150, 62, 0.35);
+}
+
+.ag-ticket-card::after {
+  right: -8px;
+  border-left: 1px solid rgba(200, 150, 62, 0.35);
+}
+
+.ag-btn-barbearia {
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 0 rgba(0, 0, 0, 0.55);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.ag-btn-barbearia:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 0 rgba(0, 0, 0, 0.65);
+}
+
+.ag-btn-pulso {
+  clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.ag-card-pulso {
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+}
+
+.ag-paper-grain {
+  background-image: radial-gradient(rgba(20, 36, 35, 0.035) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+@keyframes agSlideFromRight {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes agSlideFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.ag-step-slide-next {
+  animation: agSlideFromRight 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ag-step-slide-prev {
+  animation: agSlideFromLeft 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}

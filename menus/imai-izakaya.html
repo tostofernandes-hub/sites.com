@@ -1,0 +1,1872 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Imai Izakaya — Cardápio Digital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+JP:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600;1,700&display=swap" rel="stylesheet" />
+  
+  <style>/* MODELO 1 — Japonês (Glass Sticky Top + Card Glow + Texturas Orgânicas + Playfair Display & Noto Serif JP) */
+:root {
+  --bg: #0f0f11;
+  --surface: rgba(255, 255, 255, 0.03);
+  --surface-hover: rgba(255, 255, 255, 0.06);
+  --border-white: rgba(255, 255, 255, 0.1);
+  --border-gold: rgba(212, 175, 55, 0.32);
+  --border-subtle: rgba(212, 175, 55, 0.14);
+  --accent: #d4af37;
+  --secondary: #e88ca5;
+  --tertiary: #5eead4;
+  --neon: #f5cd47;
+  --card-bg: #151518;
+  --accent-text: #0f0f11;
+  --text: #f5f5f4;
+  --text-muted: #b4b4bd;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-jp: 'Noto Serif JP', serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 80% 55% at 15% 10%, rgba(212, 175, 55, 0.09) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 50% at 88% 35%, rgba(232, 140, 165, 0.07) 0%, transparent 55%),
+    radial-gradient(ellipse 75% 50% at 25% 82%, rgba(94, 234, 212, 0.06) 0%, transparent 55%),
+    radial-gradient(circle at top left, #201c26 0%, #0f0f11 55%, #070709 100%);
+  background-size: 180px 180px, auto, auto, auto, auto;
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  position: relative;
+  overflow-x: clip;
+}
+
+.mf-topo-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.mf-hero-wrap, .mf-main { position: relative; z-index: 1; }
+
+/* 1. TOPO FIXO UNIFICADO (Cabeçalho + Barra de Categorias com Glassmorphism) */
+.mf-sticky-top {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+.mf-header-inner {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mf-brand {
+  font-family: var(--font-display);
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+  text-decoration: none;
+  white-space: nowrap;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+}
+.mf-brand em { font-style: italic; font-weight: 600; color: var(--text); }
+.mf-header-actions { display: flex; align-items: center; gap: 8px; }
+.mf-icon-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 38px; padding: 7px 13px; border-radius: 10px;
+  border: 1px solid rgba(212, 175, 55, 0.35); background: rgba(255, 255, 255, 0.04);
+  color: var(--text); font-family: var(--font-body); font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all 180ms ease; white-space: nowrap;
+}
+.mf-icon-btn:hover { border-color: var(--accent); background: rgba(212, 175, 55, 0.16); }
+.mf-comanda-btn {
+  background: linear-gradient(135deg, #e7c657, #c29922);
+  color: var(--accent-text);
+  border-color: var(--accent);
+  font-weight: 700;
+  box-shadow: 0 0 16px rgba(212, 175, 55, 0.32);
+}
+.mf-comanda-btn:hover { background: linear-gradient(135deg, #f2d36b, #d4af37); box-shadow: 0 0 22px rgba(212, 175, 55, 0.5); }
+
+.mf-search-bar { max-width: 1000px; margin: 0 auto; padding: 0 16px 12px; display: none; }
+.mf-search-bar.open { display: block; }
+.mf-search-input {
+  width: 100%; padding: 10px 14px; border-radius: 10px;
+  border: 1px solid var(--border-gold); background: rgba(15, 15, 17, 0.85);
+  color: var(--text); font-size: 14px; outline: none;
+}
+
+.mf-sticky-nav { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.mf-sticky-scroll {
+  max-width: 1000px; margin: 0 auto; padding: 8px 16px;
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+}
+.mf-sticky-scroll::-webkit-scrollbar { display: none; }
+.mf-cat-link {
+  white-space: nowrap; flex-shrink: 0; padding: 6px 13px; border-radius: 8px;
+  font-size: 12.5px; font-weight: 600; color: var(--text-muted); text-decoration: none;
+  border: 1px solid transparent; transition: all 160ms ease;
+}
+.mf-cat-link:hover, .mf-cat-link.active {
+  color: var(--accent); border-color: rgba(212, 175, 55, 0.35);
+  background: rgba(212, 175, 55, 0.1);
+}
+
+/* 5. HERO COM TEXTURA ORGÂNICA + GRADIENTE ESCURO DE CONTRASTE */
+.mf-hero-wrap {
+  background-image:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.25) 0%, rgba(10, 10, 12, 0.68) 62%, #0f0f11 100%),
+    url('/src/assets/images/hero_texture_slate_1797042164488.jpg');
+  background-size: cover;
+  background-position: center;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.mf-hero { max-width: 1000px; margin: 0 auto; padding: 52px 16px 42px; }
+.mf-hero-kicker {
+  font-family: var(--font-jp); color: var(--accent); font-size: 13px;
+  letter-spacing: 0.18em; margin-bottom: 10px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+.mf-hero-title {
+  font-family: var(--font-display); font-size: clamp(2.35rem, 5.4vw, 3.8rem);
+  font-weight: 700; line-height: 1.06; margin: 0 0 10px;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
+}
+.mf-hero-title em { font-style: italic; color: var(--accent); font-weight: 600; }
+.mf-hero-subtitle {
+  font-family: var(--font-display); font-style: italic; font-size: 20px;
+  color: var(--accent); margin: 0 0 14px; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+}
+.mf-hero-desc {
+  max-width: 66ch; color: #e4e4e7; font-size: 15px; margin: 0 0 18px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+}
+.mf-hero-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: #d4d4d8; margin-bottom: 24px; }
+.mf-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.mf-btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 24px;
+  border-radius: 10px; background: linear-gradient(135deg, #e7c657, #c29922); color: var(--accent-text);
+  font-weight: 700; font-size: 14px; text-decoration: none; border: none; cursor: pointer;
+  box-shadow: 0 0 22px rgba(212, 175, 55, 0.35); transition: all 180ms ease;
+}
+.mf-btn-primary:hover { box-shadow: 0 0 30px rgba(212, 175, 55, 0.55); transform: translateY(-1px); }
+.mf-btn-secondary {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 22px;
+  border-radius: 10px; background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(8px);
+  color: var(--accent); border: 1px solid var(--border-gold);
+  font-weight: 600; font-size: 14px; cursor: pointer; transition: all 180ms ease;
+}
+.mf-btn-secondary:hover { background: var(--accent); color: var(--accent-text); }
+
+.mf-main { max-width: 1000px; margin: 0 auto; padding: 26px 16px 96px; overflow: visible; }
+.mf-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; }
+.mf-filter-pill {
+  padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border-white);
+  background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(8px);
+  color: var(--text-muted); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 160ms ease;
+}
+.mf-filter-pill.active {
+  background: linear-gradient(135deg, #e7c657, #c29922); color: var(--accent-text);
+  border-color: var(--accent); box-shadow: 0 0 16px rgba(212, 175, 55, 0.3);
+}
+
+.mf-category-section { position: relative; z-index: 1; overflow: visible; margin-bottom: 46px; scroll-margin-top: 122px; --sec-accent: var(--accent); }
+.mf-category-section:nth-of-type(3n+2) { --sec-accent: var(--secondary); }
+.mf-category-section:nth-of-type(3n+3) { --sec-accent: var(--tertiary); }
+.mf-section-doodles { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 0; color: var(--sec-accent); }
+.mf-category-head {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-bottom: 14px; margin-bottom: 18px;
+  border-bottom: 1px solid color-mix(in srgb, var(--sec-accent) 34%, transparent);
+}
+.mf-category-title-wrap { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+.mf-category-icon {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid color-mix(in srgb, var(--sec-accent) 36%, transparent);
+  color: var(--sec-accent);
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--sec-accent) 18%, transparent);
+}
+.mf-category-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 3.2vw, 1.8rem);
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0;
+  white-space: normal;
+  text-wrap: balance;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.78), 0 0 22px rgba(212, 175, 55, 0.24);
+}
+.mf-category-translated {
+  font-family: var(--font-jp); font-size: 13px; color: var(--sec-accent);
+  letter-spacing: 0.1em; margin-top: 3px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+}
+.mf-category-count { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mf-category-desc { position: relative; z-index: 1; color: var(--text-muted); font-size: 14px; margin: -6px 0 18px; }
+
+.mf-items-grid { position: relative; z-index: 1; overflow: visible; display: grid; grid-template-columns: 1fr; gap: 20px; }
+@media (min-width: 768px) { .mf-items-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 2 & 3. CARDS TRANSLÚCIDOS + BORDA COLORIDA + GLOW HARMONIZADO */
+.mf-item-card {
+  --card-accent: var(--accent);
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  background-color: var(--surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='24' viewBox='0 0 40 24'%3E%3Cpath d='M-0.3 16.0A20 20 0 0 1 16.2 24.2 M-0.3 21.5A14.5 14.5 0 0 1 8.7 24.4 M23.8 24.2A20 20 0 0 1 40.3 16.0 M31.3 24.4A14.5 14.5 0 0 1 40.3 21.5 M1.7 15.9A20 20 0 0 1 38.3 15.9 M7.2 17.2A14.5 14.5 0 0 1 32.8 17.2 M12.0 19.9A9 9 0 0 1 28.0 19.9 M15.8 -0.3A20 20 0 0 1 18.3 3.9 M7.5 -0.4A14.5 14.5 0 0 1 12.8 5.2 M-0.5 3.0A9 9 0 0 1 8.0 7.9 M21.7 3.9A20 20 0 0 1 24.2 -0.3 M27.2 5.2A14.5 14.5 0 0 1 32.5 -0.4 M32.0 7.9A9 9 0 0 1 40.5 3.0' fill='none' stroke='%23d4af37' stroke-width='1' stroke-opacity='0.085' stroke-linecap='round'/%3E%3C/svg%3E");
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--card-accent) 26%, rgba(255, 255, 255, 0.06));
+  border-radius: 16px;
+  padding: 0;
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.28),
+    0 0 14px color-mix(in srgb, var(--card-accent) 16%, transparent);
+  cursor: pointer;
+  transition: box-shadow 220ms ease, background-color 220ms ease, transform 220ms ease;
+}
+.mf-item-card:nth-child(3n+2) { --card-accent: var(--secondary); }
+.mf-item-card:nth-child(3n+3) { --card-accent: var(--tertiary); }
+.mf-item-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--card-accent) 55%, transparent), rgba(255, 255, 255, 0.1) 48%, color-mix(in srgb, var(--card-accent) 26%, transparent));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.mf-item-card:hover {
+  background-color: var(--surface-hover);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.36),
+    0 0 24px color-mix(in srgb, var(--card-accent) 28%, transparent);
+  transform: translateY(-2px);
+}
+
+.mf-card-doodles {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  color: var(--neon);
+}
+.mf-doodle-tone-primary { color: var(--neon); }
+.mf-doodle-tone-secondary { color: var(--secondary); }
+.mf-doodle-tone-tertiary { color: var(--tertiary); }
+.mf-doodle-zone-bg { z-index: 0; }
+.mf-doodle-zone-edge {
+  z-index: 10;
+}
+.mf-doodle-svg {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  display: block;
+  shape-rendering: geometricPrecision;
+  vector-effect: non-scaling-stroke;
+  filter:
+    drop-shadow(0 0 4px currentColor)
+    drop-shadow(0 0 8px currentColor);
+}
+
+/* 4. IMAGEM EM COLUNA DE 32% (ALTURA TOTAL) E DEGRADÊ SUTIL NA BORDA DIREITA */
+.mf-item-media {
+  flex: 0 0 32%;
+  width: 32%;
+  align-self: stretch;
+  height: auto;
+  border-radius: 15px 0 0 15px;
+  overflow: hidden;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  position: relative;
+  z-index: 1;
+}
+.mf-item-media.mf-media-placeholder {
+  background: radial-gradient(circle at 30% 25%, #242429, #0f0f11 82%);
+}
+.mf-item-media.mf-media-photo {
+  background: transparent;
+}
+.mf-item-media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.mf-item-media.mf-media-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to right, transparent 70%, var(--card-bg) 100%);
+  pointer-events: none;
+}
+.mf-placeholder-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 100%; position: relative; z-index: 2;
+  background-image: radial-gradient(rgba(212, 175, 55, 0.16) 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+
+.mf-item-body {
+  position: relative; z-index: 1;
+  flex: 1 1 68%; min-width: 0; padding: 15px 16px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+}
+.mf-item-name { margin: 0; font-family: var(--font-display); font-weight: 700; line-height: 1.2; color: var(--text); }
+.mf-item-desc { margin: 5px 0 0; font-size: 13px; color: var(--text-muted); line-height: 1.48; }
+.mf-item-footer {
+  margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px;
+  padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.mf-item-price { font-weight: 700; font-size: 15.5px; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 4. BOTÃO COM GRADIENTE E NEON SHADOW */
+.mf-add-btn {
+  height: 44px; min-height: 44px; padding: 0 16px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(212, 175, 55, 0.65);
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.24), rgba(212, 175, 55, 0.08));
+  color: #f7e396;
+  font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.22);
+  transition: all 180ms ease;
+}
+.mf-add-btn:hover {
+  background: linear-gradient(135deg, #e7c657, #c29922);
+  color: var(--accent-text);
+  box-shadow: 0 0 22px rgba(212, 175, 55, 0.52);
+}
+.mf-add-wrap {
+  display: flex; flex-direction: row; align-items: center; gap: 8px;
+  flex-wrap: nowrap; flex: 1 1 240px; min-width: 0;
+}
+.mf-add-wrap .mf-add-btn { flex: 1 1 auto; min-width: 0; }
+.mf-add-wrap.has-counter .mf-add-btn {
+  height: 36px; min-height: 36px; font-size: 14px; padding: 0 12px;
+}
+.mf-inline-counter { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; flex: 0 0 auto; }
+.mf-counter-btn {
+  position: relative;
+  width: 36px; height: 36px; min-width: 36px; min-height: 36px; margin: 0;
+  border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 700; line-height: 1; padding: 0; cursor: pointer;
+  transition: all 160ms ease; flex: 0 0 auto;
+}
+.mf-counter-btn::before { content: ''; position: absolute; inset: -4px; }
+.mf-counter-btn svg { width: 16px; height: 16px; pointer-events: none; }
+.mf-counter-minus {
+  background: rgba(212, 175, 55, 0.08);
+  border: 1.5px solid rgba(212, 175, 55, 0.72);
+  color: #f7e396;
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.22);
+}
+.mf-counter-minus:hover {
+  background: rgba(212, 175, 55, 0.18);
+  box-shadow: 0 0 18px rgba(212, 175, 55, 0.42);
+}
+.mf-counter-plus {
+  background: linear-gradient(135deg, #e7c657, #c29922);
+  border: 1px solid rgba(212, 175, 55, 0.85);
+  color: var(--accent-text);
+  box-shadow: 0 0 16px rgba(212, 175, 55, 0.42);
+}
+.mf-counter-plus:hover {
+  box-shadow: 0 0 24px rgba(212, 175, 55, 0.65);
+  transform: translateY(-1px);
+}
+.mf-counter-qty {
+  min-width: 24px; text-align: center; font-size: 16px; font-weight: 700;
+  line-height: 1; color: var(--text); font-variant-numeric: tabular-nums;
+}
+
+/* REGRA DE ESCALA ADAPTATIVA */
+.scale-large.mf-item-card { min-height: 158px; }
+.scale-large .mf-item-name { font-size: 20px; }
+.scale-medium.mf-item-card { min-height: 136px; }
+.scale-medium .mf-item-name { font-size: 18px; }
+.scale-compact.mf-item-card { min-height: 118px; }
+.scale-compact .mf-item-body { padding: 12px 14px; }
+.scale-compact .mf-item-name { font-size: 16px; }
+.scale-compact .mf-item-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* LAYOUT CONDICIONAL: CARD SEM IMAGEM */
+.mf-item-card.mf-card-no-image {
+  padding: 0;
+}
+.scale-large.mf-card-no-image { min-height: 152px; }
+.scale-medium.mf-card-no-image { min-height: 132px; }
+.scale-compact.mf-card-no-image { min-height: 118px; }
+.mf-card-no-image .mf-item-body { width: 100%; padding: 20px; gap: 10px; }
+.mf-card-no-image .mf-item-desc { margin: auto 0; }
+.mf-card-no-image .mf-item-desc + .mf-item-footer { margin-top: 0; }
+
+.mf-back-top {
+  position: fixed; right: 20px; bottom: 20px; width: 44px; height: 44px; border-radius: 999px;
+  background: linear-gradient(135deg, #e7c657, #c29922); color: var(--accent-text); border: none;
+  box-shadow: 0 0 22px rgba(212, 175, 55, 0.4); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 45;
+}
+.mf-drawer-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); display: none; justify-content: flex-end; z-index: 60; }
+.mf-drawer-backdrop.open { display: flex; }
+.mf-drawer { width: 100%; max-width: 400px; background: #111114; border-left: 1px solid var(--border-gold); height: 100%; display: flex; flex-direction: column; padding: 20px; }
+.mf-drawer-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--border-subtle); }
+.mf-drawer-list { flex: 1; overflow-y: auto; padding: 14px 0; display: flex; flex-direction: column; gap: 10px; }
+.mf-drawer-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-white); }
+.mf-qty-controls { display: flex; align-items: center; gap: 8px; }
+.mf-qty-btn { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border-gold); background: transparent; color: var(--text); cursor: pointer; }
+.mf-empty-state { padding: 36px 16px; text-align: center; color: var(--text-muted); border: 1px dashed var(--border-subtle); border-radius: 16px; }
+
+.mf-item-rating { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12.5px; line-height: 1.2; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.mf-item-rating svg { color: #fbbf24; flex-shrink: 0; }
+.mf-item-rating.is-empty svg { color: var(--text-muted); opacity: 0.65; }
+.mf-rating-val { font-weight: 700; color: var(--text); }
+.mf-item-rating.is-empty .mf-rating-val { font-weight: 500; color: var(--text-muted); }
+
+.mf-modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.74); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 80; }
+.mf-modal-backdrop.open { display: flex; }
+.mf-modal-dialog { width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto; background: #151518; border: 1px solid var(--border-gold); border-radius: 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); color: var(--text); position: relative; z-index: 1; }
+.mf-modal-close { position: absolute; top: 14px; right: 14px; z-index: 3; width: 38px; height: 38px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(15, 15, 17, 0.78); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.mf-modal-hero { position: relative; width: 100%; height: 240px; background: radial-gradient(circle at 30% 30%, #242429, #0f0f11 84%); overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--accent); }
+.mf-modal-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mf-modal-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, #151518 0%, transparent 45%); pointer-events: none; }
+.mf-modal-body { padding: 20px 24px 24px; }
+.mf-modal-cat { font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.mf-modal-title { font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.15; margin: 0 0 8px; }
+.mf-modal-desc { font-size: 14.5px; color: var(--text-muted); line-height: 1.6; margin: 0 0 18px; }
+.mf-modal-price-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); margin-bottom: 20px; }
+.mf-modal-price-row:last-child { margin-bottom: 0; border-bottom: none; padding-bottom: 0; }
+.mf-modal-price { font-size: 22px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.mf-reviews-section { display: flex; flex-direction: column; gap: 12px; }
+.mf-reviews-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mf-reviews-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; margin: 0; }
+.mf-reviews-summary { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.mf-reviews-summary svg { color: #fbbf24; }
+.mf-stars-row { display: flex; align-items: center; gap: 6px; }
+.mf-star-btn { background: transparent; border: none; padding: 4px; cursor: pointer; color: rgba(255, 255, 255, 0.24); transition: transform 140ms ease, color 140ms ease; display: inline-flex; align-items: center; justify-content: center; }
+.mf-star-btn:hover { transform: scale(1.12); }
+.mf-star-btn.lit { color: #fbbf24; }
+.mf-star-btn:disabled { cursor: default; transform: none; }
+.mf-review-textarea { width: 100%; min-height: 82px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border-white); background: rgba(255, 255, 255, 0.04); color: var(--text); font-family: var(--font-body); font-size: 13.5px; resize: vertical; outline: none; }
+.mf-review-textarea:focus { border-color: var(--accent); }
+.mf-review-textarea:disabled { opacity: 0.65; cursor: not-allowed; }
+.mf-review-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mf-review-submit { min-height: 40px; padding: 8px 18px; border-radius: 10px; border: none; background: linear-gradient(135deg, #e7c657, #c29922); color: var(--accent-text); font-size: 13px; font-weight: 700; cursor: pointer; }
+.mf-review-submit:disabled { opacity: 0.45; cursor: not-allowed; }
+.mf-review-msg { font-size: 13px; font-weight: 600; color: #34d399; }
+.mf-review-error { font-size: 12.5px; font-weight: 600; color: #f87171; }
+.mf-reviews-list { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.mf-review-card { padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-white); }
+.mf-review-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 12.5px; }
+.mf-review-card-stars { display: inline-flex; gap: 2px; color: #fbbf24; }
+.mf-review-card-text { margin: 0; font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+
+/* CARRINHO FLUTUANTE, GAVETA INFERIOR E CHECKOUT PLACEHOLDER (LOJAS) */
+.mf-is-store.has-cart .mf-back-top { bottom: 84px; }
+.mf-store-cart-fab {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  width: 56px;
+  height: 56px;
+  border-radius: 9999px;
+  z-index: 55;
+  background: rgba(18, 18, 22, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 22px color-mix(in srgb, var(--accent) 42%, transparent);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.mf-store-cart-fab.visible { display: flex; }
+.mf-store-cart-fab:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.52), 0 0 28px color-mix(in srgb, var(--accent) 58%, transparent); }
+.mf-store-cart-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.mf-is-store .mf-drawer-backdrop { align-items: flex-end; justify-content: center; }
+.mf-is-store .mf-drawer {
+  width: 100%;
+  max-width: 672px;
+  height: 80vh;
+  max-height: 80vh;
+  background: rgba(18, 18, 22, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-gold);
+  border-top: 1.5px solid var(--accent);
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5), 0 0 28px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.mf-drawer-head-actions { display: flex; align-items: center; gap: 8px; }
+.mf-clear-discrete {
+  background: transparent; border: none; color: var(--text-muted);
+  font-size: 12px; font-weight: 600; text-decoration: underline;
+  cursor: pointer; opacity: 0.78; padding: 6px 8px;
+}
+.mf-clear-discrete:hover { opacity: 1; color: var(--text); }
+.mf-store-cart-row {
+  display: flex; align-items: center; gap: 12px; padding: 12px;
+  border-radius: 12px; background: var(--surface); border: 1px solid var(--border-white);
+}
+.mf-cart-thumb {
+  width: 56px; height: 56px; flex: 0 0 56px; border-radius: 10px;
+  overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: #141417; border: 1px solid var(--border-white); color: var(--accent);
+}
+.mf-cart-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mf-cart-info { flex: 1 1 auto; min-width: 0; }
+.mf-cart-name { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mf-cart-unit { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.mf-cart-sub { font-size: 12.5px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.mf-cart-controls { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.mf-cart-qty-btn {
+  position: relative; width: 36px; height: 36px; min-width: 36px; min-height: 36px;
+  border-radius: 10px; border: 1px solid var(--border-gold); background: transparent;
+  color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.mf-cart-qty-btn::before { content: ''; position: absolute; inset: -4px; }
+.mf-cart-remove-btn {
+  position: relative; width: 36px; height: 36px; min-width: 36px; min-height: 36px;
+  border-radius: 10px; border: 1px solid transparent; background: transparent;
+  color: #f87171; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.mf-cart-remove-btn::before { content: ''; position: absolute; inset: -4px; }
+.mf-cart-total-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: 20px; font-weight: 700; }
+.mf-checkout-open-btn {
+  width: 100%; height: 52px; min-height: 52px; border-radius: 12px; border: none;
+  background: var(--accent); color: var(--accent-text); font-size: 15px; font-weight: 700;
+  cursor: pointer; box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.mf-checkout-open-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.mf-checkout-dialog { max-width: 520px; }
+.mf-checkout-body { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.mf-checkout-kicker { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); }
+.mf-checkout-summary { display: flex; flex-direction: column; gap: 8px; max-height: 180px; overflow-y: auto; padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-white); }
+.mf-checkout-summary-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }
+.mf-checkout-total-bar { display: flex; align-items: center; justify-content: space-between; font-size: 18px; font-weight: 700; padding-top: 8px; border-top: 1px solid var(--border-subtle); }
+.mf-checkout-fields { display: flex; flex-direction: column; gap: 12px; }
+.mf-checkout-label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+.mf-checkout-input, .mf-checkout-textarea {
+  width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-white);
+  background: rgba(255, 255, 255, 0.04); color: var(--text); font-family: var(--font-body); font-size: 13.5px; outline: none;
+}
+.mf-checkout-textarea { min-height: 76px; resize: vertical; }
+.mf-checkout-input:focus, .mf-checkout-textarea:focus { border-color: var(--accent); }
+.mf-payment-reserved {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px; border-radius: 12px; background: var(--surface); border: 1px dashed var(--border-gold);
+}
+.mf-payment-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+.mf-payment-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.mf-payment-badge {
+  flex-shrink: 0; padding: 5px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+  background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); border: 1px solid var(--border-gold);
+}
+.mf-checkout-confirm-btn {
+  width: 100%; height: 50px; border-radius: 12px; border: none;
+  background: var(--accent); color: var(--accent-text); font-size: 14px; font-weight: 700;
+  opacity: 0.48; cursor: not-allowed;
+}
+</style>
+</head>
+<body class="">
+  <svg class="mf-topo-bg" viewBox="0 0 1000 2000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;"><defs><linearGradient id="topoGlow" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#d4af37" stop-opacity="0"/><stop offset="50%" stop-color="#d4af37" stop-opacity="0.14"/><stop offset="100%" stop-color="#d4af37" stop-opacity="0"/></linearGradient><radialGradient id="topoFade" cx="50%" cy="50%" r="70%"><stop offset="55%" stop-color="#fff" stop-opacity="1"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="topoMask"><rect width="1000" height="2000" fill="url(#topoFade)"/></mask></defs><g mask="url(#topoMask)" transform="rotate(-10 500 1000)"><path d="M -200 400 C 150 50, 550 50, 600 400 S 1050 750, 1200 400 L 1200 720 C 1050 1070, 750 1070, 600 720 S 150 370, -200 720 Z" fill="url(#topoGlow)"/><path d="M -200 720 C 150 370, 550 370, 600 720 S 1050 1070, 1200 720 L 1200 1040 C 1050 1390, 750 1390, 600 1040 S 150 690, -200 1040 Z" fill="url(#topoGlow)"/><path d="M -200 1040 C 150 690, 550 690, 600 1040 S 1050 1390, 1200 1040 L 1200 1360 C 1050 1710, 750 1710, 600 1360 S 150 1010, -200 1360 Z" fill="url(#topoGlow)"/><path d="M -200 1360 C 150 1010, 550 1010, 600 1360 S 1050 1710, 1200 1360 L 1200 1680 C 1050 2030, 750 2030, 600 1680 S 150 1330, -200 1680 Z" fill="url(#topoGlow)"/><path d="M -200 1680 C 150 1330, 550 1330, 600 1680 S 1050 2030, 1200 1680 L 1200 2000 C 1050 2350, 750 2350, 600 2000 S 150 1650, -200 2000 Z" fill="url(#topoGlow)"/><path d="M -200 400 C 150 50, 550 50, 600 400 S 1050 750, 1200 400" stroke="#d4af37" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.25"/><path d="M -200 720 C 150 370, 550 370, 600 720 S 1050 1070, 1200 720" stroke="#d4af37" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.25"/><path d="M -200 1040 C 150 690, 550 690, 600 1040 S 1050 1390, 1200 1040" stroke="#d4af37" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.25"/><path d="M -200 1360 C 150 1010, 550 1010, 600 1360 S 1050 1710, 1200 1360" stroke="#d4af37" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.25"/><path d="M -200 1680 C 150 1330, 550 1330, 600 1680 S 1050 2030, 1200 1680" stroke="#d4af37" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.25"/><path d="M -200 2000 C 150 1650, 550 1650, 600 2000 S 1050 2350, 1200 2000" stroke="#d4af37" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.25"/></g></svg>
+  <div class="mf-sticky-top" id="topo">
+    <header class="mf-header">
+      <div class="mf-header-inner">
+        <a href="#topo" class="mf-brand">Imai <em>Izakaya</em></a>
+        <div class="mf-header-actions">
+          <button type="button" class="mf-icon-btn" id="btn-toggle-search" aria-label="Buscar no cardápio">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>Buscar</span>
+          </button>
+          <button type="button" class="mf-icon-btn mf-comanda-btn" id="btn-open-comanda">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            <span>Comanda (<span id="comanda-count">0</span>)</span>
+          </button>
+        </div>
+      </div>
+      <div class="mf-search-bar" id="search-bar">
+        <input type="search" id="search-input" class="mf-search-input" placeholder="Buscar prato, ingrediente ou categoria..." />
+      </div>
+    </header>
+
+    <nav class="mf-sticky-nav" aria-label="Categorias do cardápio">
+      <div class="mf-sticky-scroll">
+          <a href="#cat-18" class="mf-cat-link">Entradas Frias</a>
+          <a href="#cat-19" class="mf-cat-link">Entradas Quentes</a>
+          <a href="#cat-20" class="mf-cat-link">Robata &amp; Espetos</a>
+          <a href="#cat-21" class="mf-cat-link">Saquês &amp; Coquetéis</a>
+      </div>
+    </nav>
+  </div>
+
+  <div class="mf-hero-wrap">
+    <section class="mf-hero">
+      <div class="mf-hero-kicker">いらっしゃいませ · Izakaya Experience</div>
+      <h1 class="mf-hero-title">Imai <em>Izakaya</em></h1>
+      <p class="mf-hero-subtitle">Izakaya Contemporâneo &amp; Robata no Fogo de Carvão</p>
+      <p class="mf-hero-desc">Inspirado nas vielas de Tóquio, o Imai Izakaya combina cortes de peixes frescos, espetos assados na brasa de binchotan e saquês artesanais selecionados para compartilhar.</p>
+      <div class="mf-hero-meta">
+        <span>Rua Harmonia, 412 · Vila Madalena, São Paulo</span>
+        <span>· Terça a Domingo · 18h30 às 23h45</span>
+      </div>
+      <div class="mf-hero-actions">
+        <a href="#cardapio-inicio" class="mf-btn-primary">Ver Cardápio Completo</a>
+        <button type="button" class="mf-btn-secondary" id="btn-hero-comanda">Ver Comanda</button>
+      </div>
+    </section>
+  </div>
+
+  <main class="mf-main" id="cardapio-inicio">
+    <div class="mf-filters" role="tablist" aria-label="Filtros do cardápio">
+      <button type="button" class="mf-filter-pill active" data-filter="all">Todos (14)</button>
+      <button type="button" class="mf-filter-pill" data-filter="popular">Mais Pedidos (6)</button>
+      <button type="button" class="mf-filter-pill" data-filter="specialty">Especialidades (7)</button>
+    </div>
+
+      <section class="mf-category-section" id="cat-18">
+        <div class="mf-section-doodles" aria-hidden="true"><svg class="mf-doodle-svg mf-doodle-tone-secondary mf-doodle-zone-edge" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" style="width:64px;height:64px;top:-4px;right:82px;opacity:0.48;transform:rotate(-10deg)" aria-hidden="true"><circle cx="24" cy="24" r="2.8"/><path d="M24 21C21.5 15 20 9 22.4 7.4L24 9.5L25.6 7.4C28 9 26.5 15 24 21Z"/><path d="M26.8 23.1C32.2 19.3 38 17.2 39.8 19.5L37.5 21.2L39.6 22.9C38.1 25.4 32.3 24.4 26.8 23.1Z"/><path d="M25.7 26.3C30.2 31.3 33.4 36.6 31.2 38.6L29.1 36.9L27.9 39.4C25.2 38.6 25.2 32.3 25.7 26.3Z"/><path d="M22.3 26.3C22.8 32.3 22.8 38.6 20.1 39.4L18.9 36.9L16.8 38.6C14.6 36.6 17.8 31.3 22.3 26.3Z"/><path d="M21.2 23.1C15.7 24.4 9.9 25.4 8.4 22.9L10.5 21.2L8.2 19.5C10 17.2 15.8 19.3 21.2 23.1Z"/></svg></div>
+        <div class="mf-category-head">
+          <div class="mf-category-title-wrap">
+            <span class="mf-category-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg></span>
+            <div style="min-width:0;">
+              <h2 class="mf-category-title">Entradas Frias</h2>
+              <div class="mf-category-translated">冷たい前菜</div>
+            </div>
+          </div>
+          <span class="mf-category-count">4 itens</span>
+        </div>
+        <p class="mf-category-desc">Lâminas delicadas, tartares e marinados cítricos preparados na hora no balcão.</p>
+
+        <div class="mf-items-grid">
+            <article class="mf-item-card scale-large"
+              data-id="65"
+              data-name="Carpaccio de Salmão Trufado"
+              data-cat="Entradas Frias"
+              data-desc="Fatias finas de salmão fresco, azeite de trufas brancas, flor de sal, raspas de limão siciliano e brotos."
+              data-preco="58"
+              data-preco-fmt="58,00"
+              data-img="/src/assets/images/stock_sushi_carpaccio_1797041498473.jpg"
+              data-popular="1"
+              data-specialty="1">
+              <div class="mf-card-doodles" aria-hidden="true"><svg class="mf-doodle-svg mf-doodle-tone-secondary mf-doodle-zone-bg" viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round" style="width:155px;height:155px;top:14px;left:45%;opacity:0.17;transform:rotate(14deg)" aria-hidden="true"><path d="M4 16C11 6.8 24.5 6.2 34 15C38.2 11 42.6 9.2 45 9.2C43 13.2 43 18.8 45 22.8C42.6 22.8 38.2 21 34 17C24.5 25.8 11 25.2 4 16Z"/><circle cx="12.5" cy="15" r="1.4"/><path d="M19.5 11.5C21.3 14.1 21.3 17.9 19.5 20.5"/></svg></div>
+                <div class="mf-item-media mf-media-photo">
+                    <img src="/src/assets/images/stock_sushi_carpaccio_1797041498473.jpg" alt="Carpaccio de Salmão Trufado" loading="lazy" />
+                </div>
+              <div class="mf-item-body">
+                  <div>
+                    <h3 class="mf-item-name">Carpaccio de Salmão Trufado</h3>
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                    <p class="mf-item-desc">Fatias finas de salmão fresco, azeite de trufas brancas, flor de sal, raspas de limão siciliano e brotos.</p>
+                  </div>
+                <div class="mf-item-footer">
+                  <span class="mf-item-price">R$ 58,00</span>
+                  <div class="mf-add-wrap" data-id="65" data-nome="Carpaccio de Salmão Trufado" data-preco="58">
+                    <button type="button" class="mf-add-btn"
+                      data-id="65"
+                      data-nome="Carpaccio de Salmão Trufado"
+                      data-preco="58">Pedir / Adicionar</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="mf-item-card scale-large"
+              data-id="66"
+              data-name="Tartar de Atum Bluefin com Abacate"
+              data-cat="Entradas Frias"
+              data-desc="Atum picado na ponta da faca, shoyu envelhecido, gergelim tostado, abacate cremoso e chips de nori."
+              data-preco="64"
+              data-preco-fmt="64,00"
+              data-img="/src/assets/images/stock_sushi_carpaccio_1797041498473.jpg"
+              data-popular="1"
+              data-specialty="0">
+              <div class="mf-card-doodles" aria-hidden="true"><svg class="mf-doodle-svg mf-doodle-tone-secondary mf-doodle-zone-bg" viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.17" stroke-linecap="round" stroke-linejoin="round" style="width:114px;height:114px;right:20px;bottom:-2px;opacity:0.16;transform:rotate(-14deg)" aria-hidden="true"><path d="M4 16C11 6.8 24.5 6.2 34 15C38.2 11 42.6 9.2 45 9.2C43 13.2 43 18.8 45 22.8C42.6 22.8 38.2 21 34 17C24.5 25.8 11 25.2 4 16Z"/><circle cx="12.5" cy="15" r="1.4"/><path d="M19.5 11.5C21.3 14.1 21.3 17.9 19.5 20.5"/></svg><svg class="mf-doodle-svg mf-doodle-tone-primary mf-doodle-zone-edge" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.37" stroke-linecap="round" stroke-linejoin="round" style="width:41px;height:41px;top:-18px;right:-16px;opacity:0.72;transform:rotate(-14deg)" aria-hidden="true"><path d="M8 32C8 17.5 17.5 8 32 8C32 22.5 22.5 32 8 32Z"/><line x1="8" y1="32" x2="25" y2="15"/><line x1="15" y1="25" x2="15" y2="19"/><line x1="19" y1="21" x2="25" y2="21"/></svg><svg class="mf-doodle-svg mf-doodle-tone-tertiary mf-doodle-zone-edge" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.37" stroke-linecap="round" stroke-linejoin="round" style="width:34px;height:34px;bottom:-17px;left:-13px;opacity:0.77;transform:rotate(-17deg)" aria-hidden="true"><circle cx="24" cy="24" r="2.8"/><path d="M24 21C21.5 15 20 9 22.4 7.4L24 9.5L25.6 7.4C28 9 26.5 15 24 21Z"/><path d="M26.8 23.1C32.2 19.3 38 17.2 39.8 19.5L37.5 21.2L39.6 22.9C38.1 25.4 32.3 24.4 26.8 23.1Z"/><path d="M25.7 26.3C30.2 31.3 33.4 36.6 31.2 38.6L29.1 36.9L27.9 39.4C25.2 38.6 25.2 32.3 25.7 26.3Z"/><path d="M22.3 26.3C22.8 32.3 22.8 38.6 20.1 39.4L18.9 36.9L16.8 38.6C14.6 36.6 17.8 31.3 22.3 26.3Z"/><path d="M21.2 23.1C15.7 24.4 9.9 25.4 8.4 22.9L10.5 21.2L8.2 19.5C10 17.2 15.8 19.3 21.2 23.1Z"/></svg></div>
+                <div class="mf-item-media mf-media-photo">
+                    <img src="/src/assets/images/stock_sushi_carpaccio_1797041498473.jpg" alt="Tartar de Atum Bluefin com Abacate" loading="lazy" />
+                </div>
+              <div class="mf-item-body">
+                  <div>
+                    <h3 class="mf-item-name">Tartar de Atum Bluefin com Abacate</h3>
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                    <p class="mf-item-desc">Atum picado na ponta da faca, shoyu envelhecido, gergelim tostado, abacate cremoso e chips de nori.</p>
+                  </div>
+                <div class="mf-item-footer">
+                  <span class="mf-item-price">R$ 64,00</span>
+                  <div class="mf-add-wrap" data-id="66" data-nome="Tartar de Atum Bluefin com Abacate" data-preco="64">
+                    <button type="button" class="mf-add-btn"
+                      data-id="66"
+                      data-nome="Tartar de Atum Bluefin com Abacate"
+                      data-preco="64">Pedir / Adicionar</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="mf-item-card scale-large mf-card-no-image"
+              data-id="67"
+              data-name="Sunomono Especial de Polvo"
+              data-cat="Entradas Frias"
+              data-desc="Pepino japonês agridoce com fatias tenras de polvo cozido no saquê e kani-kama artesanal."
+              data-preco="39"
+              data-preco-fmt="39,00"
+              data-img=""
+              data-popular="0"
+              data-specialty="0">
+              <div class="mf-card-doodles" aria-hidden="true"><svg class="mf-doodle-svg mf-doodle-tone-secondary mf-doodle-zone-edge" viewBox="0 0 54 48" fill="none" stroke="currentColor" stroke-width="1.39" stroke-linecap="round" stroke-linejoin="round" style="width:36px;height:36px;top:-16px;right:22%;opacity:0.78;transform:rotate(7deg)" aria-hidden="true"><path d="M12 6H18V13L22 19V40C22 41.2 21.1 42 20 42H10C8.9 42 8 41.2 8 40V19L12 13V6Z"/><line x1="11.5" y1="9.5" x2="18.5" y2="9.5"/><path d="M8 25H22V34H8"/><circle cx="38" cy="26" r="12"/><line x1="29" y1="26" x2="33" y2="26"/><line x1="31" y1="24" x2="31" y2="28"/><path d="M35.2 23.5L36.8 22V30"/><circle cx="42.5" cy="24.1" r="1.8"/><circle cx="42.5" cy="28" r="2"/></svg><svg class="mf-doodle-svg mf-doodle-tone-secondary mf-doodle-zone-edge" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.42" stroke-linecap="round" stroke-linejoin="round" style="width:35px;height:35px;top:-14px;left:-11px;opacity:0.76;transform:rotate(-18deg)" aria-hidden="true"><path d="M18 6L20.5 15.5L30 18L20.5 20.5L18 30L15.5 20.5L6 18L15.5 15.5Z"/><path d="M31 7L32 10L35 11L32 12L31 15L30 12L27 11L30 10Z"/><circle cx="10" cy="31" r="1.6"/></svg><svg class="mf-doodle-svg mf-doodle-tone-tertiary mf-doodle-zone-edge" viewBox="0 0 40 48" fill="none" stroke="currentColor" stroke-width="1.38" stroke-linecap="round" stroke-linejoin="round" style="width:25px;height:25px;bottom:-13px;left:36%;opacity:0.81;transform:rotate(-3deg)" aria-hidden="true"><path d="M12 8H28L27 17C26.5 22 23.5 25.5 20 25.5C16.5 25.5 13.5 22 13 17L12 8Z"/><line x1="20" y1="25.5" x2="20" y2="41"/><line x1="14" y1="41" x2="26" y2="41"/><path d="M13.5 16.5C16 15.5 24 17.5 26.5 16.5"/></svg></div>
+              <div class="mf-item-body">
+                  <div>
+                    <h3 class="mf-item-name">Sunomono Especial de Polvo</h3>
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                  </div>
+                  <p class="mf-item-desc">Pepino japonês agridoce com fatias tenras de polvo cozido no saquê e kani-kama artesanal.</p>
+                <div class="mf-item-footer">
+                  <span class="mf-item-price">R$ 39,00</span>
+                  <div class="mf-add-wrap" data-id="67" data-nome="Sunomono Especial de Polvo" data-preco="39">
+                    <button type="button" class="mf-add-btn"
+                      data-id="67"
+                      data-nome="Sunomono Especial de Polvo"
+                      data-preco="39">Pedir / Adicionar</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="mf-item-card scale-large"
+              data-id="68"
+              data-name="Edamame no Sal Marinho e Togarashi"
+              data-cat="Entradas Frias"
+              data-desc="Vagens de soja verde cozidas no vapor, finalizadas com sal marinho em flocos e pimenta japonesa."
+              data-preco="28"
+              data-preco-fmt="28,00"
+              data-img="/src/assets/images/stock_izakaya_gyoza_1797041498489.jpg"
+              data-popular="0"
+              data-specialty="0">
+              <div class="mf-card-doodles" aria-hidden="true"><svg class="mf-doodle-svg mf-doodle-tone-primary mf-doodle-zone-bg" viewBox="0 0 46 44" fill="none" stroke="currentColor" stroke-width="1.34" stroke-linecap="round" stroke-linejoin="round" style="width:151px;height:151px;bottom:-2px;left:46%;opacity:0.19;transform:rotate(9deg)" aria-hidden="true"><path d="M8 34C16 28 26 20 38 10"/><path d="M15 28C11 22 14 15 20 17C20 23 18 27 15 28Z"/><path d="M25 20C24 13 28 9 34 11C33 17 29 20 25 20Z"/><circle cx="23" cy="27" r="3.4"/><circle cx="33" cy="21" r="3"/></svg></div>
+                <div class="mf-item-media mf-media-photo">
+                    <img src="/src/assets/images/stock_izakaya_gyoza_1797041498489.jpg" alt="Edamame no Sal Marinho e Togarashi" loading="lazy" />
+                </div>
+              <div class="mf-item-body">
+                  <div>
+                    <h3 class="mf-item-name">Edamame no Sal Marinho e Togarashi</h3>
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                    <p class="mf-item-desc">Vagens de soja verde cozidas no vapor, finalizadas com sal marinho em flocos e pimenta japonesa.</p>
+                  </div>
+                <div class="mf-item-footer">
+                  <span class="mf-item-price">R$ 28,00</span>
+                  <div class="mf-add-wrap" data-id="68" data-nome="Edamame no Sal Marinho e Togarashi" data-preco="28">
+                    <button type="button" class="mf-add-btn"
+                      data-id="68"
+                      data-nome="Edamame no Sal Marinho e Togarashi"
+                      data-preco="28">Pedir / Adicionar</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+        </div>
+      </section>
+      <section class="mf-category-section" id="cat-19">
+        <div class="mf-section-doodles" aria-hidden="true"><svg class="mf-doodle-svg mf-doodle-tone-tertiary mf-doodle-zone-edge" viewBox="0 0 84 64" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" style="width:64px;height:64px;top:-4px;right:82px;opacity:0.48;transform:rotate(-10deg)" aria-hidden="true"><path d="M12 18C12 14.7 14.7 12 18 12H62C65.3 12 68 14.7 68 18V46C68 49.3 65.3 52 62 52H18C14.7 52 12 49.3 12 46V18Z"/><path d="M68 28H74C76.2 28 78 29.8 78 32C78 34.2 76.2 36 74 36H68"/><path d="M21 31C21 23.5 28 19 39 19C49.5 19 56 23 56 30.5C56 38.5 48.5 44 37.5 44C27 44 21 38.5 21 31Z"/><line x1="27" y1="26" x2="37" y2="38"/><line x1="35" y1="24" x2="45" y2="37"/><line x1="43" y1="24" x2="51" y2="34"/><path d="M56 39L64 46M59 42L62 39M61 44L58 47"/></svg></div>
+        <div class="mf-category-head">
+          <div class="mf-category-title-wrap">
+            <span class="mf-category-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></span>
+            <div style="min-width:0;">
+              <h2 class="mf-category-title">Entradas Quentes</h2>
+              <div class="mf-category-translated">温かい前菜</div>
+            </div>
+          </div>
+          <span class="mf-category-count">4 itens</span>
+        </div>
+        <p class="mf-category-desc">Petiscos fumegantes de cozinha quente, perfeitos para abrir a noite.</p>
+
+        <div class="mf-items-grid">
+            <article class="mf-item-card scale-large"
+              data-id="69"
+              data-name="Gyoza Suíno na Chapa (6 unid.)"
+              data-cat="Entradas Quentes"
+              data-desc="Massa fina selada até ficar crocante na base, recheio de copa lombo, gengibre e cebolinha com molho ponzu."
+              data-preco="38"
+              data-preco-fmt="38,00"
+              data-img="/src/assets/images/stock_izakaya_gyoza_1797041498489.jpg"
+              data-popular="1"
+              data-specialty="0">
+              <div class="mf-card-doodles" aria-hidden="true"><svg class="mf-doodle-svg mf-doodle-tone-tertiary mf-doodle-zone-bg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.09" stroke-linecap="round" stroke-linejoin="round" style="width:158px;height:158px;right:13px;bottom:-16px;opacity:0.19;transform:rotate(18deg)" aria-hidden="true"><line x1="8" y1="38" x2="39" y2="7"/><line x1="14" y1="42" x2="43" y2="14"/><path d="M9 27H29C29 33 24.5 37 19 37C13.5 37 9 33 9 27Z"/><line x1="15" y1="39.5" x2="23" y2="39.5"/></svg><svg class="mf-doodle-svg mf-doodle-tone-primary mf-doodle-zone-edge" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px;top:-18px;left:-15px;opacity:0.7;transform:rotate(-17deg)" aria-hidden="true"><path d="M8 32C8 17.5 17.5 8 32 8C32 22.5 22.5 32 8 32Z"/><line x1="8" y1="32" x2="25" y2="15"/><line x1="15" y1="25" x2="15" y2="19"/><line x1="19" y1="21" x2="25" y2="21"/></svg><svg class="mf-doodle-svg mf-doodle-tone-secondary mf-doodle-zone-edge" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" style="width:24px;height:24px;top:-17px;right:-17px;opacity:0.74;transform:rotate(20deg)" aria-hidden="true"><path d="M18 6L20.5 15.5L30 18L20.5 20.5L18 30L15.5 20.5L6 18L15.5 15.5Z"/><path d="M31 7L32 10L35 11L32 12L31 15L30 12L27 11L30 10Z"/><circle cx="10" cy="31" r="1.6"/></svg></div>
+                <div class="mf-item-media mf-media-photo">
+                    <img src="/src/assets/images/stock_izakaya_gyoza_1797041498489.jpg" alt="Gyoza Suíno na Chapa (6 unid.)" loading="lazy" />
+                </div>
+              <div class="mf-item-body">
+                  <div>
+                    <h3 class="mf-item-name">Gyoza Suíno na Chapa (6 unid.)</h3>
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                    <p class="mf-item-desc">Massa fina selada até ficar crocante na base, recheio de copa lombo, gengibre e cebolinha com molho ponzu.</p>
+                  </div>
+                <div class="mf-item-footer">
+                  <span class="mf-item-price">R$ 38,00</span>
+                  <div class="mf-add-wrap" data-id="69" data-nome="Gyoza Suíno na Chapa (6 unid.)" data-preco="38">
+                    <button type="button" class="mf-add-btn"
+                      data-id="69"
+                      data-nome="Gyoza Suíno na Chapa (6 unid.)"
+                      data-preco="38">Pedir / Adicionar</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="mf-item-card scale-large"
+              data-id="70"
+              data-name="Karaage Crocante com Mayo de Yuzu"
+              data-cat="Entradas Quentes"
+              data-desc="Sobrecoxas marinadas no alho e shoyu por 24h, empanadas no amido e servidas com maionese cítrica."
+              data-preco="44"
+              data-preco-fmt="44,00"
+              data-img="/src/assets/images/stock_izakaya_gyoza_1797041498489.jpg"
+              data-popular="1"
+              data-specialty="1">
+              
+                <div class="mf-item-media mf-media-photo">
+                    <img src="/src/assets/images/stock_izakaya_gyoza_1797041498489.jpg" alt="Karaage Crocante com Mayo de Yuzu" loading="lazy" />
+                </div>
+              <div class="mf-item-body">
+                  <div>
+                    <h3 class="mf-item-name">Karaage Crocante com Mayo de Yuzu</h3>
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                    <p class="mf-item-desc">Sobrecoxas marinadas no alho e shoyu por 24h, empanadas no amido e servidas com maionese cítrica.</p>
+                  </div>
+                <div class="mf-item-footer">
+                  <span class="mf-item-price">R$ 44,00</span>
+                  <div class="mf-add-wrap" data-id="70" data-nome="Karaage Crocante com Mayo de Yuzu" data-preco="44">
+                    <button type="button" class="mf-add-btn"
+                      data-id="70"
+                      data-nome="Karaage Crocante com Mayo de Yuzu"
+                      data-preco="44">Pedir / Adicionar</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="mf-item-card scale-large mf-card-no-image"
+              data-id="71"
+              data-name="Nasu Dengaku (Berinjela ao Missô)"
+              data-cat="Entradas Quentes"
+              data-desc="Berinjela assada e caramelizada com pasta doce de missô branco, saquê mirin e gergelim torrado."
+              data-preco="36"
+              data-preco-fmt="36,00"
+              data-img=""
+              data-popular="0"
+              data-specialty="1">
+              <div class="mf-card-doodles" aria-hidden="true"><svg class="mf-doodle-svg mf-doodle-tone-tertiary mf-doodle-zone-bg" viewBox="0 0 54 48" fill="none" stroke="currentColor" stroke-width="1.06" stroke-linecap="round" stroke-linejoin="round" style="width:121px;height:121px;bottom:1px;left:36%;opacity:0.21;transform:rotate(17deg)" aria-hidden="true"><path d="M12 6H18V13L22 19V40C22 41.2 21.1 42 20 42H10C8.9 42 8 41.2 8 40V19L12 13V6Z"/><line x1="11.5" y1="9.5" x2="18.5" y2="9.5"/><path d="M8 25H22V34H8"/><circle cx="38" cy="26" r="12"/><line x1="29" y1="26" x2="33" y2="26"/><line x1="31" y1="24" x2="31" y2="28"/><path d="M35.2 23.5L36.8 22V30"/><circle cx="42.5" cy="24.1" r="1.8"/><circle cx="42.5" cy="28" r="2"/></svg></div>
+              <div class="mf-item-body">
+                  <div>
+                    <h3 class="mf-item-name">Nasu Dengaku (Berinjela ao Missô)</h3>
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                  </div>
+                  <p class="mf-item-desc">Berinjela assada e caramelizada com pasta doce de missô branco, saquê mirin e gergelim torrado.</p>
+                <div class="mf-item-footer">
+                  <span class="mf-item-price">R$ 36,00</span>
+                  <div class="mf-add-wrap" data-id="71" data-nome="Nasu Dengaku (Berinjela ao Missô)" data-preco="36">
+                    <button type="button" class="mf-add-btn"
+                      data-id="71"
+                      data-nome="Nasu Dengaku (Berinjela ao Missô)"
+                      data-preco="36">Pedir / Adicionar</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="mf-item-card scale-large"
+              data-id="72"
+              data-name="Katsu Sando de Wagyu"
+              data-cat="Entradas Quentes"
+              data-desc="Pão shokupan tostado na manteiga, contrafilé wagyu empanado em panko e molho tonkatsu da casa."
+              data-preco="89"
+              data-preco-fmt="89,00"
+              data-img="/src/assets/images/stock_craft_burger_1797041499439.jpg"
+              data-popular="0"
+              data-specialty="1">
+              
+                <div class="mf-item-media mf-media-photo">
+                    <img src="/src/assets/images/stock_craft_burger_1797041499439.jpg" alt="Katsu Sando de Wagyu" loading="lazy" />
+                </div>
+              <div class="mf-item-body">
+                  <div>
+                    <h3 class="mf-item-name">Katsu Sando de Wagyu</h3>
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                    <p class="mf-item-desc">Pão shokupan tostado na manteiga, contrafilé wagyu empanado em panko e molho tonkatsu da casa.</p>
+                  </div>
+                <div class="mf-item-footer">
+                  <span class="mf-item-price">R$ 89,00</span>
+                  <div class="mf-add-wrap" data-id="72" data-nome="Katsu Sando de Wagyu" data-preco="89">
+                    <button type="button" class="mf-add-btn"
+                      data-id="72"
+                      data-nome="Katsu Sando de Wagyu"
+                      data-preco="89">Pedir / Adicionar</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+        </div>
+      </section>
+      <section class="mf-category-section" id="cat-20">
+        <div class="mf-section-doodles" aria-hidden="true"><svg class="mf-doodle-svg mf-doodle-tone-primary mf-doodle-zone-edge" viewBox="0 0 84 64" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" style="width:64px;height:64px;top:-4px;right:82px;opacity:0.48;transform:rotate(-10deg)" aria-hidden="true"><path d="M12 18C12 14.7 14.7 12 18 12H62C65.3 12 68 14.7 68 18V46C68 49.3 65.3 52 62 52H18C14.7 52 12 49.3 12 46V18Z"/><path d="M68 28H74C76.2 28 78 29.8 78 32C78 34.2 76.2 36 74 36H68"/><path d="M21 31C21 23.5 28 19 39 19C49.5 19 56 23 56 30.5C56 38.5 48.5 44 37.5 44C27 44 21 38.5 21 31Z"/><line x1="27" y1="26" x2="37" y2="38"/><line x1="35" y1="24" x2="45" y2="37"/><line x1="43" y1="24" x2="51" y2="34"/><path d="M56 39L64 46M59 42L62 39M61 44L58 47"/></svg></div>
+        <div class="mf-category-head">
+          <div class="mf-category-title-wrap">
+            <span class="mf-category-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12.5" cy="8.5" r="2.5"/><path d="M12.5 2a6.5 6.5 0 0 0-6.22 4.6c-1.1 3.13-.78 3.9-3.18 6.08A3 3 0 0 0 5 18c4 0 8.4-1.8 11.4-4.3A6.5 6.5 0 0 0 12.5 2Z"/><path d="m18.5 6 2.19 4.5a6.48 6.48 0 0 1 .31 2 6.49 6.49 0 0 1-2.6 5.2C15.4 20.2 11 22 7 22a3 3 0 0 1-2.68-1.66L2.4 16.5"/></svg></span>
+            <div style="min-width:0;">
+              <h2 class="mf-category-title">Robata &amp; Espetos</h2>
+              <div class="mf-category-translated">炉端焼き・串</div>
+            </div>
+          </div>
+          <span class="mf-category-count">3 itens</span>
+        </div>
+        <p class="mf-category-desc">Assados lentamente no carvão binchotan com tare da casa ou sal marinho.</p>
+
+        <div class="mf-items-grid">
+            <article class="mf-item-card scale-large"
+              data-id="73"
+              data-name="Yakitori Negima (Coxa &amp; Alho-Poró)"
+              data-cat="Robata &amp; Espetos"
+              data-desc="Dois espetos tradicionais de frango caipira intercalados com alho-poró tostado e glacê tare."
+              data-preco="32"
+              data-preco-fmt="32,00"
+              data-img="/src/assets/images/stock_robata_yakitori_1797041498462.jpg"
+              data-popular="1"
+              data-specialty="0">
+              <div class="mf-card-doodles" aria-hidden="true"><svg class="mf-doodle-svg mf-doodle-tone-primary mf-doodle-zone-bg" viewBox="0 0 56 44" fill="none" stroke="currentColor" stroke-width="1.27" stroke-linecap="round" stroke-linejoin="round" style="width:140px;height:140px;bottom:2px;left:47%;opacity:0.19;transform:rotate(17deg)" aria-hidden="true"><line x1="7" y1="37" x2="49" y2="7"/><path d="M15 25C13 23 14 19 17 18C20 17 23 19 23 22C23 25 18 27 15 25Z"/><path d="M25 18C23 16 24 12 27 11C30 10 33 12 33 15C33 18 28 20 25 18Z"/><path d="M34 12C32 10 33 6 36 5C39 4 42 6 42 9C42 12 37 14 34 12Z"/><path d="M13 33L9 35"/></svg><svg class="mf-doodle-svg mf-doodle-tone-secondary mf-doodle-zone-edge" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round" style="width:30px;height:30px;top:-17px;right:-19px;opacity:0.75;transform:rotate(5deg)" aria-hidden="true"><path d="M22 6L24.8 15.2L34 14L27.5 20.8L35 27L25.5 26.8L22 36L18.5 26.8L9 27L16.5 20.8L10 14L19.2 15.2Z"/><circle cx="22" cy="20.5" r="2.2"/><circle cx="10" cy="34" r="1.8"/><circle cx="35" cy="35" r="1.5"/></svg><svg class="mf-doodle-svg mf-doodle-tone-tertiary mf-doodle-zone-edge" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.37" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;bottom:-16px;left:37%;opacity:0.71;transform:rotate(21deg)" aria-hidden="true"><path d="M28 8C30 10 32 10 34 9"/><path d="M27 12C20 13 13 20 10 30C9 33.5 11.5 36 15 34.5C23 31 30 23 31 15C31.2 13.2 29.4 11.7 27 12Z"/><path d="M25 16C22 19 18 24 15 29"/></svg></div>
+                <div class="mf-item-media mf-media-photo">
+                    <img src="/src/assets/images/stock_robata_yakitori_1797041498462.jpg" alt="Yakitori Negima (Coxa &amp; Alho-Poró)" loading="lazy" />
+                </div>
+              <div class="mf-item-body">
+                  <div>
+                    <h3 class="mf-item-name">Yakitori Negima (Coxa &amp; Alho-Poró)</h3>
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                    <p class="mf-item-desc">Dois espetos tradicionais de frango caipira intercalados com alho-poró tostado e glacê tare.</p>
+                  </div>
+                <div class="mf-item-footer">
+                  <span class="mf-item-price">R$ 32,00</span>
+                  <div class="mf-add-wrap" data-id="73" data-nome="Yakitori Negima (Coxa &amp; Alho-Poró)" data-preco="32">
+                    <button type="button" class="mf-add-btn"
+                      data-id="73"
+                      data-nome="Yakitori Negima (Coxa &amp; Alho-Poró)"
+                      data-preco="32">Pedir / Adicionar</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="mf-item-card scale-large"
+              data-id="74"
+              data-name="Barriga de Porco Glaceada no Missô"
+              data-cat="Robata &amp; Espetos"
+              data-desc="Pancetta cozida em baixa temperatura e finalizada na brasa com mel de flor de laranjeira."
+              data-preco="46"
+              data-preco-fmt="46,00"
+              data-img="/src/assets/images/stock_robata_yakitori_1797041498462.jpg"
+              data-popular="0"
+              data-specialty="1">
+              <div class="mf-card-doodles" aria-hidden="true"><svg class="mf-doodle-svg mf-doodle-tone-secondary mf-doodle-zone-bg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.13" stroke-linecap="round" stroke-linejoin="round" style="width:141px;height:141px;top:-11px;right:7px;opacity:0.18;transform:rotate(-9deg)" aria-hidden="true"><circle cx="24" cy="24" r="2.8"/><path d="M24 21C21.5 15 20 9 22.4 7.4L24 9.5L25.6 7.4C28 9 26.5 15 24 21Z"/><path d="M26.8 23.1C32.2 19.3 38 17.2 39.8 19.5L37.5 21.2L39.6 22.9C38.1 25.4 32.3 24.4 26.8 23.1Z"/><path d="M25.7 26.3C30.2 31.3 33.4 36.6 31.2 38.6L29.1 36.9L27.9 39.4C25.2 38.6 25.2 32.3 25.7 26.3Z"/><path d="M22.3 26.3C22.8 32.3 22.8 38.6 20.1 39.4L18.9 36.9L16.8 38.6C14.6 36.6 17.8 31.3 22.3 26.3Z"/><path d="M21.2 23.1C15.7 24.4 9.9 25.4 8.4 22.9L10.5 21.2L8.2 19.5C10 17.2 15.8 19.3 21.2 23.1Z"/></svg><svg class="mf-doodle-svg mf-doodle-tone-primary mf-doodle-zone-edge" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.34" stroke-linecap="round" stroke-linejoin="round" style="width:33px;height:33px;top:59%;right:-18px;opacity:0.7;transform:rotate(-20deg)" aria-hidden="true"><line x1="8" y1="38" x2="39" y2="7"/><line x1="14" y1="42" x2="43" y2="14"/><path d="M9 27H29C29 33 24.5 37 19 37C13.5 37 9 33 9 27Z"/><line x1="15" y1="39.5" x2="23" y2="39.5"/></svg><svg class="mf-doodle-svg mf-doodle-tone-tertiary mf-doodle-zone-edge" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round" style="width:32px;height:32px;top:-15px;left:-13px;opacity:0.72;transform:rotate(-22deg)" aria-hidden="true"><path d="M8 32C8 17.5 17.5 8 32 8C32 22.5 22.5 32 8 32Z"/><line x1="8" y1="32" x2="25" y2="15"/><line x1="15" y1="25" x2="15" y2="19"/><line x1="19" y1="21" x2="25" y2="21"/></svg></div>
+                <div class="mf-item-media mf-media-photo">
+                    <img src="/src/assets/images/stock_robata_yakitori_1797041498462.jpg" alt="Barriga de Porco Glaceada no Missô" loading="lazy" />
+                </div>
+              <div class="mf-item-body">
+                  <div>
+                    <h3 class="mf-item-name">Barriga de Porco Glaceada no Missô</h3>
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                    <p class="mf-item-desc">Pancetta cozida em baixa temperatura e finalizada na brasa com mel de flor de laranjeira.</p>
+                  </div>
+                <div class="mf-item-footer">
+                  <span class="mf-item-price">R$ 46,00</span>
+                  <div class="mf-add-wrap" data-id="74" data-nome="Barriga de Porco Glaceada no Missô" data-preco="46">
+                    <button type="button" class="mf-add-btn"
+                      data-id="74"
+                      data-nome="Barriga de Porco Glaceada no Missô"
+                      data-preco="46">Pedir / Adicionar</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="mf-item-card scale-large mf-card-no-image"
+              data-id="75"
+              data-name="Cogumelos Shiitake na Manteiga de Shoyu"
+              data-cat="Robata &amp; Espetos"
+              data-desc="Espeto de shiitakes frescos assados na brasa com manteiga noisette e cebolinha picada."
+              data-preco="30"
+              data-preco-fmt="30,00"
+              data-img=""
+              data-popular="0"
+              data-specialty="0">
+              <div class="mf-card-doodles" aria-hidden="true"><svg class="mf-doodle-svg mf-doodle-tone-primary mf-doodle-zone-bg" viewBox="0 0 56 44" fill="none" stroke="currentColor" stroke-width="1.37" stroke-linecap="round" stroke-linejoin="round" style="width:155px;height:155px;right:7px;bottom:-2px;opacity:0.18;transform:rotate(23deg)" aria-hidden="true"><line x1="7" y1="37" x2="49" y2="7"/><path d="M15 25C13 23 14 19 17 18C20 17 23 19 23 22C23 25 18 27 15 25Z"/><path d="M25 18C23 16 24 12 27 11C30 10 33 12 33 15C33 18 28 20 25 18Z"/><path d="M34 12C32 10 33 6 36 5C39 4 42 6 42 9C42 12 37 14 34 12Z"/><path d="M13 33L9 35"/></svg><svg class="mf-doodle-svg mf-doodle-tone-tertiary mf-doodle-zone-edge" viewBox="0 0 40 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="width:30px;height:30px;right:23%;bottom:-17px;opacity:0.7;transform:rotate(-12deg)" aria-hidden="true"><path d="M11 42C7 35 15 28 11 20C7 14 14 8 11 4"/><path d="M20 44C16 36 24 27 19 18C15 12 22 7 20 3"/><path d="M29 40C26 34 32 28 28 21C25 16 30 11 28 7"/></svg><svg class="mf-doodle-svg mf-doodle-tone-secondary mf-doodle-zone-edge" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.37" stroke-linecap="round" stroke-linejoin="round" style="width:38px;height:38px;top:-13px;left:-10px;opacity:0.77;transform:rotate(25deg)" aria-hidden="true"><path d="M22 6L24.8 15.2L34 14L27.5 20.8L35 27L25.5 26.8L22 36L18.5 26.8L9 27L16.5 20.8L10 14L19.2 15.2Z"/><circle cx="22" cy="20.5" r="2.2"/><circle cx="10" cy="34" r="1.8"/><circle cx="35" cy="35" r="1.5"/></svg></div>
+              <div class="mf-item-body">
+                  <div>
+                    <h3 class="mf-item-name">Cogumelos Shiitake na Manteiga de Shoyu</h3>
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                  </div>
+                  <p class="mf-item-desc">Espeto de shiitakes frescos assados na brasa com manteiga noisette e cebolinha picada.</p>
+                <div class="mf-item-footer">
+                  <span class="mf-item-price">R$ 30,00</span>
+                  <div class="mf-add-wrap" data-id="75" data-nome="Cogumelos Shiitake na Manteiga de Shoyu" data-preco="30">
+                    <button type="button" class="mf-add-btn"
+                      data-id="75"
+                      data-nome="Cogumelos Shiitake na Manteiga de Shoyu"
+                      data-preco="30">Pedir / Adicionar</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+        </div>
+      </section>
+      <section class="mf-category-section" id="cat-21">
+        <div class="mf-section-doodles" aria-hidden="true"><svg class="mf-doodle-svg mf-doodle-tone-secondary mf-doodle-zone-edge" viewBox="0 0 80 68" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" style="width:64px;height:64px;top:-4px;right:82px;opacity:0.48;transform:rotate(-10deg)" aria-hidden="true"><path d="M21 6H29V15L35 23V58C35 60.2 33.2 62 31 62H19C16.8 62 15 60.2 15 58V23L21 15V6Z"/><line x1="20.5" y1="10.5" x2="29.5" y2="10.5"/><path d="M15 31H35V49H15"/><path d="M19 37H31M19 41H27"/><circle cx="25" cy="45" r="1.8"/><path d="M46 25H64L62.5 36C61.8 42.2 58.6 46 55 46C51.4 46 48.2 42.2 47.5 36L46 25Z"/><path d="M47.8 34.5C51.2 33.2 58.8 36 62.2 34.5"/><line x1="55" y1="46" x2="55" y2="61"/><path d="M47.5 61.5H62.5"/></svg></div>
+        <div class="mf-category-head">
+          <div class="mf-category-title-wrap">
+            <span class="mf-category-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22h8"/><path d="M7 10h10"/><path d="M12 15v7"/><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z"/></svg></span>
+            <div style="min-width:0;">
+              <h2 class="mf-category-title">Saquês &amp; Coquetéis</h2>
+              <div class="mf-category-translated">日本酒・カクテル</div>
+            </div>
+          </div>
+          <span class="mf-category-count">3 itens</span>
+        </div>
+        <p class="mf-category-desc">Carta curada de saquês Junmai, highballs japoneses e coquetéis autorais.</p>
+
+        <div class="mf-items-grid">
+            <article class="mf-item-card scale-large"
+              data-id="76"
+              data-name="Yuzu Highball"
+              data-cat="Saquês &amp; Coquetéis"
+              data-desc="Whisky japonês single malt, cordial artesanal de yuzu fresco, água com gás ultrafina e gelo cristalino."
+              data-preco="48"
+              data-preco-fmt="48,00"
+              data-img="/src/assets/images/stock_craft_cocktail_1797041500826.jpg"
+              data-popular="1"
+              data-specialty="1">
+              <div class="mf-card-doodles" aria-hidden="true"><svg class="mf-doodle-svg mf-doodle-tone-secondary mf-doodle-zone-edge" viewBox="0 0 54 48" fill="none" stroke="currentColor" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round" style="width:35px;height:35px;top:-18px;right:25%;opacity:0.77;transform:rotate(7deg)" aria-hidden="true"><path d="M12 6H18V13L22 19V40C22 41.2 21.1 42 20 42H10C8.9 42 8 41.2 8 40V19L12 13V6Z"/><line x1="11.5" y1="9.5" x2="18.5" y2="9.5"/><path d="M8 25H22V34H8"/><circle cx="38" cy="26" r="12"/><line x1="29" y1="26" x2="33" y2="26"/><line x1="31" y1="24" x2="31" y2="28"/><path d="M35.2 23.5L36.8 22V30"/><circle cx="42.5" cy="24.1" r="1.8"/><circle cx="42.5" cy="28" r="2"/></svg><svg class="mf-doodle-svg mf-doodle-tone-primary mf-doodle-zone-edge" viewBox="0 0 40 48" fill="none" stroke="currentColor" stroke-width="1.23" stroke-linecap="round" stroke-linejoin="round" style="width:33px;height:33px;top:-16px;right:-15px;opacity:0.81;transform:rotate(18deg)" aria-hidden="true"><path d="M10 12L13.2 42H26.8L30 12"/><path d="M10 12C10 10.4 14.5 9.2 20 9.2C25.5 9.2 30 10.4 30 12C30 13.6 25.5 14.8 20 14.8C14.5 14.8 10 13.6 10 12Z"/><path d="M22.5 14L27 4.5H32.5"/><path d="M15.5 24.5L19.5 21.5L22.5 25.5L18.5 28.5Z"/></svg></div>
+                <div class="mf-item-media mf-media-photo">
+                    <img src="/src/assets/images/stock_craft_cocktail_1797041500826.jpg" alt="Yuzu Highball" loading="lazy" />
+                </div>
+              <div class="mf-item-body">
+                  <div>
+                    <h3 class="mf-item-name">Yuzu Highball</h3>
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                    <p class="mf-item-desc">Whisky japonês single malt, cordial artesanal de yuzu fresco, água com gás ultrafina e gelo cristalino.</p>
+                  </div>
+                <div class="mf-item-footer">
+                  <span class="mf-item-price">R$ 48,00</span>
+                  <div class="mf-add-wrap" data-id="76" data-nome="Yuzu Highball" data-preco="48">
+                    <button type="button" class="mf-add-btn"
+                      data-id="76"
+                      data-nome="Yuzu Highball"
+                      data-preco="48">Pedir / Adicionar</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="mf-item-card scale-large"
+              data-id="77"
+              data-name="Junmai Daiginjo (Taça 120ml)"
+              data-cat="Saquês &amp; Coquetéis"
+              data-desc="Saquê premium de arroz polido a 45%, notas florais de pêra e finalização limpa e sedosa."
+              data-preco="54"
+              data-preco-fmt="54,00"
+              data-img="/src/assets/images/stock_craft_cocktail_1797041500826.jpg"
+              data-popular="0"
+              data-specialty="1">
+              <div class="mf-card-doodles" aria-hidden="true"><svg class="mf-doodle-svg mf-doodle-tone-tertiary mf-doodle-zone-bg" viewBox="0 0 36 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="width:143px;height:143px;right:7px;bottom:-6px;opacity:0.16;transform:rotate(17deg)" aria-hidden="true"><path d="M15 4H21V11L25 17V42C25 43.1 24.1 44 23 44H13C11.9 44 11 43.1 11 42V17L15 11V4Z"/><line x1="14.5" y1="7.5" x2="21.5" y2="7.5"/><path d="M11 24H25V35H11"/></svg><svg class="mf-doodle-svg mf-doodle-tone-secondary mf-doodle-zone-edge" viewBox="0 0 54 48" fill="none" stroke="currentColor" stroke-width="1.39" stroke-linecap="round" stroke-linejoin="round" style="width:38px;height:38px;top:54%;right:-14px;opacity:0.75;transform:rotate(5deg)" aria-hidden="true"><path d="M12 6H18V13L22 19V40C22 41.2 21.1 42 20 42H10C8.9 42 8 41.2 8 40V19L12 13V6Z"/><line x1="11.5" y1="9.5" x2="18.5" y2="9.5"/><path d="M8 25H22V34H8"/><circle cx="38" cy="26" r="12"/><line x1="29" y1="26" x2="33" y2="26"/><line x1="31" y1="24" x2="31" y2="28"/><path d="M35.2 23.5L36.8 22V30"/><circle cx="42.5" cy="24.1" r="1.8"/><circle cx="42.5" cy="28" r="2"/></svg><svg class="mf-doodle-svg mf-doodle-tone-primary mf-doodle-zone-edge" viewBox="0 0 40 48" fill="none" stroke="currentColor" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round" style="width:36px;height:36px;right:20%;bottom:-14px;opacity:0.73;transform:rotate(23deg)" aria-hidden="true"><path d="M12 8H28L27 17C26.5 22 23.5 25.5 20 25.5C16.5 25.5 13.5 22 13 17L12 8Z"/><line x1="20" y1="25.5" x2="20" y2="41"/><line x1="14" y1="41" x2="26" y2="41"/><path d="M13.5 16.5C16 15.5 24 17.5 26.5 16.5"/></svg></div>
+                <div class="mf-item-media mf-media-photo">
+                    <img src="/src/assets/images/stock_craft_cocktail_1797041500826.jpg" alt="Junmai Daiginjo (Taça 120ml)" loading="lazy" />
+                </div>
+              <div class="mf-item-body">
+                  <div>
+                    <h3 class="mf-item-name">Junmai Daiginjo (Taça 120ml)</h3>
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                    <p class="mf-item-desc">Saquê premium de arroz polido a 45%, notas florais de pêra e finalização limpa e sedosa.</p>
+                  </div>
+                <div class="mf-item-footer">
+                  <span class="mf-item-price">R$ 54,00</span>
+                  <div class="mf-add-wrap" data-id="77" data-nome="Junmai Daiginjo (Taça 120ml)" data-preco="54">
+                    <button type="button" class="mf-add-btn"
+                      data-id="77"
+                      data-nome="Junmai Daiginjo (Taça 120ml)"
+                      data-preco="54">Pedir / Adicionar</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="mf-item-card scale-large"
+              data-id="78"
+              data-name="Matcha Tonic Sem Álcool"
+              data-cat="Saquês &amp; Coquetéis"
+              data-desc="Chá verde ceremonial batido na hora sobre água tônica botânica e lâmina de gengibre."
+              data-preco="26"
+              data-preco-fmt="26,00"
+              data-img="/src/assets/images/stock_craft_cocktail_1797041500826.jpg"
+              data-popular="0"
+              data-specialty="0">
+              
+                <div class="mf-item-media mf-media-photo">
+                    <img src="/src/assets/images/stock_craft_cocktail_1797041500826.jpg" alt="Matcha Tonic Sem Álcool" loading="lazy" />
+                </div>
+              <div class="mf-item-body">
+                  <div>
+                    <h3 class="mf-item-name">Matcha Tonic Sem Álcool</h3>
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                    <p class="mf-item-desc">Chá verde ceremonial batido na hora sobre água tônica botânica e lâmina de gengibre.</p>
+                  </div>
+                <div class="mf-item-footer">
+                  <span class="mf-item-price">R$ 26,00</span>
+                  <div class="mf-add-wrap" data-id="78" data-nome="Matcha Tonic Sem Álcool" data-preco="26">
+                    <button type="button" class="mf-add-btn"
+                      data-id="78"
+                      data-nome="Matcha Tonic Sem Álcool"
+                      data-preco="26">Pedir / Adicionar</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+        </div>
+      </section>
+
+    <div class="mf-empty-state" id="empty-filter-state" style="display:none;">
+      Nenhum prato encontrado para este filtro ou termo de busca.
+    </div>
+  </main>
+
+  <button type="button" class="mf-back-top" id="btn-back-top" aria-label="Voltar ao topo">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+  </button>
+
+
+  <div class="mf-drawer-backdrop" id="comanda-backdrop">
+    <aside class="mf-drawer" aria-label="Sua Comanda">
+      <div class="mf-drawer-head">
+        <strong style="font-size:18px;font-family:var(--font-display);">Sua Comanda</strong>
+        <button type="button" class="mf-icon-btn" id="btn-close-comanda">Fechar</button>
+      </div>
+      <div class="mf-drawer-list" id="comanda-list"></div>
+      <div style="border-top:1px solid var(--border-subtle);padding-top:14px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px;font-weight:700;">
+          <span>Total estimado</span>
+          <span id="comanda-total" style="color:var(--accent);">R$ 0,00</span>
+        </div>
+        <button type="button" class="mf-btn-primary" id="btn-clear-comanda" style="width:100%;">Limpar Comanda</button>
+      </div>
+    </aside>
+  </div>
+
+
+  <div class="mf-modal-backdrop" id="item-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-item-title">
+    <div class="mf-modal-dialog">
+      <button type="button" class="mf-modal-close" id="btn-close-item-modal" aria-label="Fechar detalhes">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div class="mf-modal-hero" id="modal-item-hero"></div>
+      <div class="mf-modal-body">
+        <div class="mf-modal-cat" id="modal-item-cat"></div>
+        <h2 class="mf-modal-title" id="modal-item-title"></h2>
+        <p class="mf-modal-desc" id="modal-item-desc"></p>
+        <div class="mf-modal-price-row">
+          <span class="mf-modal-price" id="modal-item-price"></span>
+          <button type="button" class="mf-add-btn" id="modal-add-btn">Adicionar à Comanda</button>
+        </div>
+        <section class="mf-reviews-section" aria-label="Avaliações">
+          <div class="mf-reviews-head">
+            <h3 class="mf-reviews-title">Avaliações</h3>
+            <div class="mf-reviews-summary" id="modal-reviews-summary"></div>
+          </div>
+          <div class="mf-stars-row" id="modal-stars-row" role="radiogroup" aria-label="Nota de 1 a 5 estrelas"></div>
+          <textarea id="modal-review-comment" class="mf-review-textarea" placeholder="Conte o que você achou deste prato..."></textarea>
+          <div class="mf-review-actions">
+            <button type="button" class="mf-review-submit" id="modal-review-submit">Enviar Avaliação</button>
+            <span id="modal-review-status"></span>
+          </div>
+          <div class="mf-reviews-list" id="modal-reviews-list"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const comanda = new Map();
+      const backdrop = document.getElementById('comanda-backdrop');
+      const listEl = document.getElementById('comanda-list');
+      const countEl = document.getElementById('comanda-count');
+      const totalEl = document.getElementById('comanda-total');
+      const searchBar = document.getElementById('search-bar');
+      const searchInput = document.getElementById('search-input');
+      const emptyState = document.getElementById('empty-filter-state');
+      const modalBackdrop = document.getElementById('item-modal-backdrop');
+      const modalHero = document.getElementById('modal-item-hero');
+      const modalCat = document.getElementById('modal-item-cat');
+      const modalTitle = document.getElementById('modal-item-title');
+      const modalDesc = document.getElementById('modal-item-desc');
+      const modalPrice = document.getElementById('modal-item-price');
+      const modalAddBtn = document.getElementById('modal-add-btn');
+      const modalSummary = document.getElementById('modal-reviews-summary');
+      const modalStarsRow = document.getElementById('modal-stars-row');
+      const modalComment = document.getElementById('modal-review-comment');
+      const modalSubmit = document.getElementById('modal-review-submit');
+      const modalStatus = document.getElementById('modal-review-status');
+      const modalList = document.getElementById('modal-reviews-list');
+      const REVIEWS_ENABLED = true;
+      const IS_STORE = false;
+      const STORE_ID = 6;
+      const CART_STORAGE_KEY = 'cart:' + STORE_ID;
+      const CTA_LABEL = "Pedir / Adicionar";
+      const FALLBACK_DESC = "Prato preparado na hora com ingredientes selecionados.";
+      const EMPTY_CART_TEXT = "Sua comanda está vazia. Clique em \"Pedir / Adicionar\" nos pratos para simular o pedido.";
+      const cartFab = document.getElementById('mf-store-cart-fab');
+      const cartBadge = document.getElementById('mf-store-cart-badge');
+      const btnClearComanda = document.getElementById('btn-clear-comanda');
+      const btnOpenCheckout = document.getElementById('btn-open-checkout');
+      const checkoutBackdrop = document.getElementById('checkout-modal-backdrop');
+      const checkoutSummaryList = document.getElementById('checkout-summary-list');
+      const checkoutTotalVal = document.getElementById('checkout-total-val');
+      const btnCloseCheckout = document.getElementById('btn-close-checkout');
+      const btnConfirmCheckout = document.getElementById('btn-confirm-checkout');
+      function handleCheckout(cart, total, customer) {
+        // TODO: integrar pagamento aqui
+      }
+      let currentFilter = 'all';
+      let currentModalCard = null;
+      let selectedStars = 0;
+
+      document.querySelectorAll('.mf-item-card').forEach(function (card, idx) {
+        let cid = card.getAttribute('data-id');
+        if (!cid) {
+          cid = 'item-' + idx;
+          card.setAttribute('data-id', cid);
+        }
+        const wrap = card.querySelector('.mf-add-wrap');
+        if (wrap && !wrap.getAttribute('data-id')) wrap.setAttribute('data-id', cid);
+        const btn = card.querySelector('.mf-add-btn');
+        if (btn && !btn.getAttribute('data-id')) btn.setAttribute('data-id', cid);
+      });
+
+      function createStarSvg(size, filled) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', String(size));
+        svg.setAttribute('height', String(size));
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', filled ? 'currentColor' : 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        poly.setAttribute('points', '12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2');
+        svg.appendChild(poly);
+        return svg;
+      }
+
+      function getSavedReview(itemId) {
+        try {
+          if (localStorage.getItem('reviewed_' + itemId) !== 'true') return null;
+          const raw = localStorage.getItem('review_data_' + itemId);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          const stars = Number(parsed && parsed.stars);
+          if (!Number.isFinite(stars) || stars < 1 || stars > 5) return null;
+          return {
+            stars: stars,
+            comment: typeof parsed.comment === 'string' ? parsed.comment.trim() : '',
+            dateLabel: typeof parsed.dateLabel === 'string' && parsed.dateLabel ? parsed.dateLabel : 'Sua avaliação',
+          };
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function computeRating(card) {
+        const id = card.getAttribute('data-id');
+        const saved = getSavedReview(id);
+        if (!saved) return { avg: null, count: 0, saved: null };
+        return { avg: Number(saved.stars.toFixed(1)), count: 1, saved: saved };
+      }
+
+      function syncCardRatingUI(card) {
+        if (!REVIEWS_ENABLED) return;
+        const info = computeRating(card);
+        const ratingEl = card.querySelector('.mf-item-rating');
+        const valEl = card.querySelector('.mf-rating-val');
+        const countSpan = card.querySelector('.mf-rating-count');
+        if (ratingEl) {
+          const oldSvg = ratingEl.querySelector('svg');
+          const nextSvg = createStarSvg(13, info.count > 0);
+          if (oldSvg) ratingEl.replaceChild(nextSvg, oldSvg);
+          if (info.count > 0 && info.avg !== null) {
+            ratingEl.classList.remove('is-empty');
+            ratingEl.setAttribute('aria-label', 'Avaliação ' + info.avg.toFixed(1).replace('.', ',') + ' de 5 estrelas');
+          } else {
+            ratingEl.classList.add('is-empty');
+            ratingEl.setAttribute('aria-label', 'Sem avaliações');
+          }
+        }
+        if (valEl) valEl.textContent = info.count > 0 && info.avg !== null ? info.avg.toFixed(1).replace('.', ',') : 'Sem avaliações';
+        if (countSpan) countSpan.textContent = info.count > 0 ? '(' + info.count + ')' : '';
+      }
+
+      if (REVIEWS_ENABLED) {
+        document.querySelectorAll('.mf-item-card').forEach(syncCardRatingUI);
+      }
+
+      function renderStarsSelector(locked) {
+        if (!modalStarsRow) return;
+        modalStarsRow.textContent = '';
+        for (let i = 1; i <= 5; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mf-star-btn' + (i <= selectedStars ? ' lit' : '');
+          btn.setAttribute('aria-label', i + ' estrela' + (i > 1 ? 's' : ''));
+          btn.disabled = locked;
+          btn.appendChild(createStarSvg(24, i <= selectedStars));
+          btn.addEventListener('click', function () {
+            if (locked) return;
+            selectedStars = i;
+            renderStarsSelector(false);
+            if (modalStatus && modalStatus.className === 'mf-review-error') modalStatus.textContent = '';
+          });
+          modalStarsRow.appendChild(btn);
+        }
+      }
+
+      function renderModalReviews(card) {
+        if (!REVIEWS_ENABLED || !modalSummary || !modalList) return;
+        const info = computeRating(card);
+        modalSummary.textContent = '';
+        modalSummary.appendChild(createStarSvg(15, info.count > 0));
+        const txt = document.createElement('span');
+        if (info.count > 0 && info.avg !== null) {
+          txt.textContent = info.avg.toFixed(1).replace('.', ',') + ' (' + info.count + (info.count === 1 ? ' avaliação' : ' avaliações') + ')';
+        } else {
+          txt.textContent = 'Sem avaliações';
+        }
+        modalSummary.appendChild(txt);
+
+        const allReviews = info.saved
+          ? [{ author: 'Você', stars: info.saved.stars, comment: info.saved.comment, dateLabel: info.saved.dateLabel || 'Agora' }]
+          : [];
+
+        modalList.textContent = '';
+        if (allReviews.length === 0) {
+          const emptyP = document.createElement('p');
+          emptyP.style.fontSize = '13px';
+          emptyP.style.color = 'var(--text-muted)';
+          emptyP.style.margin = '4px 0 0';
+          emptyP.textContent = 'Nenhuma avaliação ainda. Seja o primeiro a avaliar!';
+          modalList.appendChild(emptyP);
+          return;
+        }
+        allReviews.forEach(function (rev) {
+          const row = document.createElement('div'); row.className = 'mf-review-card';
+          const head = document.createElement('div'); head.className = 'mf-review-card-head';
+          const author = document.createElement('strong'); author.textContent = rev.author + ' · ' + rev.dateLabel;
+          const starsWrap = document.createElement('span'); starsWrap.className = 'mf-review-card-stars';
+          for (let s = 1; s <= 5; s++) starsWrap.appendChild(createStarSvg(13, s <= Number(rev.stars || 5)));
+          head.appendChild(author); head.appendChild(starsWrap);
+          row.appendChild(head);
+          if (rev.comment) {
+            const p = document.createElement('p'); p.className = 'mf-review-card-text'; p.textContent = rev.comment;
+            row.appendChild(p);
+          }
+          modalList.appendChild(row);
+        });
+      }
+
+      function openItemModal(card) {
+        currentModalCard = card;
+        const id = card.getAttribute('data-id');
+        const nome = card.getAttribute('data-name') || '';
+        const cat = card.getAttribute('data-cat') || '';
+        const desc = card.getAttribute('data-desc') || '';
+        const precoFmt = card.getAttribute('data-preco-fmt') || '0,00';
+        const imgUrl = card.getAttribute('data-img') || '';
+
+        modalHero.textContent = '';
+        if (imgUrl) {
+          const img = document.createElement('img'); img.src = imgUrl; img.alt = nome; modalHero.appendChild(img);
+        } else {
+          const ph = document.createElement('div');
+          ph.style.display = 'flex'; ph.style.alignItems = 'center'; ph.style.justifyContent = 'center';
+          ph.style.width = '100%'; ph.style.height = '100%'; ph.style.opacity = '0.55';
+          const iconEl = card.querySelector('.mf-placeholder-icon svg');
+          if (iconEl) { const clone = iconEl.cloneNode(true); clone.setAttribute('width', '46'); clone.setAttribute('height', '46'); ph.appendChild(clone); }
+          modalHero.appendChild(ph);
+        }
+
+        modalCat.textContent = cat;
+        modalTitle.textContent = nome;
+        modalDesc.textContent = desc || FALLBACK_DESC;
+        modalPrice.textContent = 'R$ ' + precoFmt;
+
+        if (REVIEWS_ENABLED && modalComment && modalSubmit && modalStatus) {
+          const saved = getSavedReview(id);
+          const alreadyReviewed = Boolean(saved);
+          selectedStars = saved ? Number(saved.stars || 5) : 0;
+          modalComment.value = saved ? (saved.comment || '') : '';
+          modalComment.disabled = alreadyReviewed;
+          modalSubmit.disabled = alreadyReviewed;
+          modalStatus.className = alreadyReviewed ? 'mf-review-msg' : '';
+          modalStatus.textContent = alreadyReviewed ? 'Você já avaliou este item' : '';
+          renderStarsSelector(alreadyReviewed);
+          renderModalReviews(card);
+        }
+        modalBackdrop.classList.add('open');
+      }
+
+      function createCounterIconSvg(kind) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '16');
+        svg.setAttribute('height', '16');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2.5');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        const h = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        h.setAttribute('x1', '5'); h.setAttribute('y1', '12'); h.setAttribute('x2', '19'); h.setAttribute('y2', '12');
+        svg.appendChild(h);
+        if (kind === 'plus') {
+          const v = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          v.setAttribute('x1', '12'); v.setAttribute('y1', '5'); v.setAttribute('x2', '12'); v.setAttribute('y2', '19');
+          svg.appendChild(v);
+        }
+        return svg;
+      }
+
+      function createCartBagSvg() {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '20'); svg.setAttribute('height', '20');
+        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+        const p1 = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p1.setAttribute('d', 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z');
+        const p2 = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p2.setAttribute('d', 'M3 6h18');
+        const p3 = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p3.setAttribute('d', 'M16 10a4 4 0 0 1-8 0');
+        svg.appendChild(p1); svg.appendChild(p2); svg.appendChild(p3);
+        return svg;
+      }
+
+      function createTrashSvg() {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '16'); svg.setAttribute('height', '16');
+        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+        const p1 = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p1.setAttribute('d', 'M3 6h18');
+        const p2 = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p2.setAttribute('d', 'M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6');
+        const p3 = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p3.setAttribute('d', 'M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2');
+        svg.appendChild(p1); svg.appendChild(p2); svg.appendChild(p3);
+        return svg;
+      }
+
+      function loadCartFromStorage() {
+        if (!IS_STORE) return;
+        try {
+          const raw = localStorage.getItem(CART_STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return;
+          parsed.forEach(function (row) {
+            const id = row && (row.id || row.key || (row.item && row.item.id));
+            const nome = row && (row.nome || (row.item && row.item.nome));
+            const preco = Number(row && (row.preco !== undefined ? row.preco : (row.item && row.item.preco)));
+            const qty = Number(row && row.qty);
+            const img = String((row && (row.img || (row.item && row.item.imagem_url))) || '');
+            if (id && nome && Number.isFinite(qty) && qty > 0) {
+              comanda.set(String(id), { id: String(id), nome: String(nome), preco: Number.isFinite(preco) ? preco : 0, qty: qty, img: img });
+            }
+          });
+        } catch (e) {}
+      }
+
+      function saveCartToStorage() {
+        if (!IS_STORE) return;
+        try {
+          if (comanda.size === 0) {
+            localStorage.removeItem(CART_STORAGE_KEY);
+          } else {
+            const arr = [];
+            comanda.forEach(function (entry) {
+              arr.push({
+                key: entry.id,
+                id: entry.id,
+                nome: entry.nome,
+                preco: entry.preco,
+                qty: entry.qty,
+                img: entry.img || '',
+                item: { id: entry.id, nome: entry.nome, preco: entry.preco, imagem_url: entry.img || '', descricao: '', mais_pedido: false, especialidade: false },
+              });
+            });
+            localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(arr));
+          }
+        } catch (e) {}
+      }
+
+      function syncCardCounters() {
+        document.querySelectorAll('.mf-add-wrap').forEach(function (wrap) {
+          const id = wrap.getAttribute('data-id') || '';
+          const nome = wrap.getAttribute('data-nome') || '';
+          const preco = Number(wrap.getAttribute('data-preco') || 0);
+          const cardEl = wrap.closest('.mf-item-card');
+          const img = cardEl ? (cardEl.getAttribute('data-img') || '') : '';
+          const entry = id ? comanda.get(id) : null;
+          const qty = entry ? entry.qty : 0;
+          const renderedQty = Number(wrap.getAttribute('data-rendered-qty') || -1);
+          if (renderedQty === qty) return;
+          wrap.setAttribute('data-rendered-qty', String(qty));
+          wrap.classList.toggle('has-counter', qty > 0);
+          wrap.textContent = '';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mf-add-btn';
+          btn.setAttribute('data-id', id);
+          btn.setAttribute('data-nome', nome);
+          btn.setAttribute('data-preco', String(preco));
+          btn.textContent = CTA_LABEL;
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            const existing = comanda.get(id);
+            if (existing) existing.qty += 1;
+            else comanda.set(id, { id: id, nome: nome, preco: preco, qty: 1, img: img });
+            renderComanda();
+          });
+          wrap.appendChild(btn);
+
+          if (qty > 0) {
+            const box = document.createElement('div');
+            box.className = 'mf-inline-counter';
+            box.addEventListener('click', function (e) { e.stopPropagation(); });
+
+            const minus = document.createElement('button');
+            minus.type = 'button';
+            minus.className = 'mf-counter-btn mf-counter-minus';
+            minus.setAttribute('aria-label', 'Diminuir quantidade de ' + nome);
+            minus.appendChild(createCounterIconSvg('minus'));
+            minus.addEventListener('click', function (e) {
+              e.stopPropagation();
+              const cur = comanda.get(id);
+              if (!cur || cur.qty <= 1) comanda.delete(id);
+              else cur.qty -= 1;
+              renderComanda();
+            });
+
+            const num = document.createElement('span');
+            num.className = 'mf-counter-qty';
+            num.textContent = String(qty);
+
+            const plus = document.createElement('button');
+            plus.type = 'button';
+            plus.className = 'mf-counter-btn mf-counter-plus';
+            plus.setAttribute('aria-label', 'Aumentar quantidade de ' + nome);
+            plus.appendChild(createCounterIconSvg('plus'));
+            plus.addEventListener('click', function (e) {
+              e.stopPropagation();
+              const cur = comanda.get(id);
+              if (cur) cur.qty += 1;
+              else comanda.set(id, { id: id, nome: nome, preco: preco, qty: 1, img: img });
+              renderComanda();
+            });
+
+            box.appendChild(minus);
+            box.appendChild(num);
+            box.appendChild(plus);
+            wrap.appendChild(box);
+          }
+        });
+      }
+
+      function formatBRL(v) { return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      function renderComanda() {
+        let total = 0; let qtyTotal = 0; listEl.textContent = '';
+        if (comanda.size === 0) {
+          const p = document.createElement('p'); p.style.color = 'var(--text-muted)';
+          p.textContent = IS_STORE ? EMPTY_CART_TEXT : 'Sua comanda está vazia. Adicione pratos para simular seu pedido.';
+          listEl.appendChild(p);
+        } else {
+          comanda.forEach(function (entry) {
+            total += entry.preco * entry.qty; qtyTotal += entry.qty;
+            if (IS_STORE) {
+              const row = document.createElement('div'); row.className = 'mf-store-cart-row';
+              const thumb = document.createElement('div'); thumb.className = 'mf-cart-thumb';
+              if (entry.img) {
+                const im = document.createElement('img'); im.src = entry.img; im.alt = entry.nome; thumb.appendChild(im);
+              } else {
+                thumb.appendChild(createCartBagSvg());
+              }
+              const info = document.createElement('div'); info.className = 'mf-cart-info';
+              const title = document.createElement('div'); title.className = 'mf-cart-name'; title.textContent = entry.nome;
+              const unit = document.createElement('div'); unit.className = 'mf-cart-unit'; unit.textContent = formatBRL(entry.preco) + ' un.';
+              const sub = document.createElement('div'); sub.className = 'mf-cart-sub'; sub.textContent = 'Subtotal: ' + formatBRL(entry.preco * entry.qty);
+              info.appendChild(title); info.appendChild(unit); info.appendChild(sub);
+              const controls = document.createElement('div'); controls.className = 'mf-cart-controls';
+              const dec = document.createElement('button'); dec.type = 'button'; dec.className = 'mf-cart-qty-btn';
+              dec.setAttribute('aria-label', 'Diminuir quantidade de ' + entry.nome);
+              dec.appendChild(createCounterIconSvg('minus'));
+              dec.onclick = function () { if (entry.qty <= 1) comanda.delete(entry.id); else entry.qty -= 1; renderComanda(); };
+              const q = document.createElement('span'); q.className = 'mf-counter-qty'; q.textContent = String(entry.qty);
+              const inc = document.createElement('button'); inc.type = 'button'; inc.className = 'mf-cart-qty-btn';
+              inc.setAttribute('aria-label', 'Aumentar quantidade de ' + entry.nome);
+              inc.appendChild(createCounterIconSvg('plus'));
+              inc.onclick = function () { entry.qty += 1; renderComanda(); };
+              const rem = document.createElement('button'); rem.type = 'button'; rem.className = 'mf-cart-remove-btn';
+              rem.setAttribute('aria-label', 'Remover ' + entry.nome);
+              rem.appendChild(createTrashSvg());
+              rem.onclick = function () { comanda.delete(entry.id); renderComanda(); };
+              controls.appendChild(dec); controls.appendChild(q); controls.appendChild(inc); controls.appendChild(rem);
+              row.appendChild(thumb); row.appendChild(info); row.appendChild(controls); listEl.appendChild(row);
+            } else {
+              const row = document.createElement('div'); row.className = 'mf-drawer-item';
+              const info = document.createElement('div');
+              const title = document.createElement('div'); title.style.fontWeight = '600'; title.textContent = entry.nome;
+              const sub = document.createElement('div'); sub.style.fontSize = '12.5px'; sub.style.color = 'var(--accent)'; sub.textContent = formatBRL(entry.preco * entry.qty);
+              info.appendChild(title); info.appendChild(sub);
+              const controls = document.createElement('div'); controls.className = 'mf-qty-controls';
+              const dec = document.createElement('button'); dec.className = 'mf-qty-btn'; dec.textContent = '-';
+              dec.onclick = function () { if (entry.qty <= 1) comanda.delete(entry.id); else entry.qty -= 1; renderComanda(); };
+              const q = document.createElement('span'); q.textContent = String(entry.qty);
+              const inc = document.createElement('button'); inc.className = 'mf-qty-btn'; inc.textContent = '+';
+              inc.onclick = function () { entry.qty += 1; renderComanda(); };
+              controls.appendChild(dec); controls.appendChild(q); controls.appendChild(inc);
+              row.appendChild(info); row.appendChild(controls); listEl.appendChild(row);
+            }
+          });
+        }
+        countEl.textContent = String(qtyTotal); totalEl.textContent = formatBRL(total);
+        if (IS_STORE) {
+          document.body.classList.toggle('has-cart', qtyTotal >= 1);
+          if (cartFab) cartFab.classList.toggle('visible', qtyTotal >= 1);
+          if (cartBadge) cartBadge.textContent = String(qtyTotal);
+          if (btnClearComanda) btnClearComanda.style.display = comanda.size > 0 ? '' : 'none';
+          if (btnOpenCheckout) btnOpenCheckout.disabled = comanda.size === 0;
+          saveCartToStorage();
+        }
+        syncCardCounters();
+      }
+      function applyFilters() {
+        const q = (searchInput.value || '').trim().toLowerCase(); let visibleTotal = 0;
+        document.querySelectorAll('.mf-category-section').forEach(function (sec) {
+          let visibleInSec = 0;
+          sec.querySelectorAll('.mf-item-card').forEach(function (card) {
+            const name = (card.getAttribute('data-name') || '').toLowerCase();
+            const desc = (card.getAttribute('data-desc') || '').toLowerCase();
+            const isPop = card.getAttribute('data-popular') === '1';
+            const isSpec = card.getAttribute('data-specialty') === '1';
+            const matchFilter = currentFilter === 'all' || (currentFilter === 'popular' && isPop) || (currentFilter === 'specialty' && isSpec);
+            const matchSearch = !q || name.includes(q) || desc.includes(q);
+            const show = matchFilter && matchSearch;
+            card.style.display = show ? 'flex' : 'none'; if (show) visibleInSec += 1;
+          });
+          sec.style.display = visibleInSec > 0 ? 'block' : 'none'; visibleTotal += visibleInSec;
+        });
+        emptyState.style.display = visibleTotal === 0 ? 'block' : 'none';
+      }
+      document.querySelectorAll('.mf-item-card').forEach(function (card) {
+        card.addEventListener('click', function () { openItemModal(card); });
+      });
+      modalAddBtn.addEventListener('click', function () {
+        if (!currentModalCard) return;
+        const id = currentModalCard.getAttribute('data-id');
+        const nome = currentModalCard.getAttribute('data-name');
+        const preco = Number(currentModalCard.getAttribute('data-preco') || 0);
+        const img = currentModalCard.getAttribute('data-img') || '';
+        const existing = comanda.get(id); if (existing) existing.qty += 1; else comanda.set(id, { id: id, nome: nome, preco: preco, qty: 1, img: img });
+        renderComanda();
+        const prev = modalAddBtn.textContent; modalAddBtn.textContent = 'Adicionado!';
+        setTimeout(function () { modalAddBtn.textContent = prev; }, 700);
+      });
+      if (REVIEWS_ENABLED && modalSubmit) {
+        modalSubmit.addEventListener('click', function () {
+          if (!currentModalCard) return;
+          const id = currentModalCard.getAttribute('data-id');
+          if (localStorage.getItem('reviewed_' + id) === 'true') return;
+          if (selectedStars < 1) {
+            modalStatus.className = 'mf-review-error';
+            modalStatus.textContent = 'Selecione de 1 a 5 estrelas antes de enviar.';
+            return;
+          }
+          const comment = (modalComment.value || '').trim();
+          localStorage.setItem('reviewed_' + id, 'true');
+          localStorage.setItem('review_data_' + id, JSON.stringify({ stars: selectedStars, comment: comment, dateLabel: 'Agora' }));
+          modalSubmit.disabled = true; modalComment.disabled = true;
+          modalStatus.className = 'mf-review-msg'; modalStatus.textContent = 'Você já avaliou este item';
+          renderStarsSelector(true); syncCardRatingUI(currentModalCard); renderModalReviews(currentModalCard);
+        });
+      }
+      document.getElementById('btn-close-item-modal').addEventListener('click', function () { modalBackdrop.classList.remove('open'); });
+      modalBackdrop.addEventListener('click', function (e) { if (e.target === modalBackdrop) modalBackdrop.classList.remove('open'); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          modalBackdrop.classList.remove('open');
+          if (checkoutBackdrop) checkoutBackdrop.classList.remove('open');
+        }
+      });
+      document.querySelectorAll('.mf-filter-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          document.querySelectorAll('.mf-filter-pill').forEach(function (p) { p.classList.remove('active'); });
+          pill.classList.add('active'); currentFilter = pill.getAttribute('data-filter') || 'all'; applyFilters();
+        });
+      });
+      document.getElementById('btn-toggle-search').addEventListener('click', function () { searchBar.classList.toggle('open'); if (searchBar.classList.contains('open')) searchInput.focus(); });
+      searchInput.addEventListener('input', applyFilters);
+      document.getElementById('btn-open-comanda').addEventListener('click', function () { backdrop.classList.add('open'); });
+      document.getElementById('btn-hero-comanda').addEventListener('click', function () { backdrop.classList.add('open'); });
+      if (cartFab) cartFab.addEventListener('click', function () { backdrop.classList.add('open'); });
+      document.getElementById('btn-close-comanda').addEventListener('click', function () { backdrop.classList.remove('open'); });
+      backdrop.addEventListener('click', function (e) { if (e.target === backdrop) backdrop.classList.remove('open'); });
+      if (btnClearComanda) btnClearComanda.addEventListener('click', function () { comanda.clear(); renderComanda(); });
+      if (IS_STORE && btnOpenCheckout && checkoutBackdrop) {
+        btnOpenCheckout.addEventListener('click', function () {
+          if (comanda.size === 0) return;
+          backdrop.classList.remove('open');
+          if (checkoutSummaryList) {
+            checkoutSummaryList.textContent = '';
+            let sumTotal = 0;
+            comanda.forEach(function (entry) {
+              sumTotal += entry.preco * entry.qty;
+              const row = document.createElement('div'); row.className = 'mf-checkout-summary-row';
+              const l = document.createElement('span'); l.textContent = entry.qty + 'x ' + entry.nome;
+              const r = document.createElement('strong'); r.textContent = formatBRL(entry.preco * entry.qty);
+              row.appendChild(l); row.appendChild(r);
+              checkoutSummaryList.appendChild(row);
+            });
+            if (checkoutTotalVal) checkoutTotalVal.textContent = formatBRL(sumTotal);
+          }
+          checkoutBackdrop.classList.add('open');
+        });
+        if (btnCloseCheckout) btnCloseCheckout.addEventListener('click', function () { checkoutBackdrop.classList.remove('open'); });
+        checkoutBackdrop.addEventListener('click', function (e) { if (e.target === checkoutBackdrop) checkoutBackdrop.classList.remove('open'); });
+        if (btnConfirmCheckout) {
+          btnConfirmCheckout.addEventListener('click', function () {
+            let sumTotal = 0;
+            comanda.forEach(function (entry) { sumTotal += entry.preco * entry.qty; });
+            const nomeEl = document.getElementById('checkout-name');
+            const zapEl = document.getElementById('checkout-whatsapp');
+            const endEl = document.getElementById('checkout-address');
+            handleCheckout(Array.from(comanda.values()), sumTotal, {
+              nome: nomeEl ? nomeEl.value : '',
+              whatsapp: zapEl ? zapEl.value : '',
+              endereco: endEl ? endEl.value : '',
+            });
+          });
+        }
+      }
+      document.getElementById('btn-back-top').addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      loadCartFromStorage();
+      renderComanda();
+    })();
+  </script>
+</body>
+</html>

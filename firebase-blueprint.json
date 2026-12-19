@@ -1,0 +1,1355 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account profile (PII-isolated to owner).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in Conta.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional profile avatar URL.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "MenuSite": {
+      "title": "MenuSite",
+      "description": "Digital restaurant menu or store catalog site owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who owns this menu or store.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerEmail": {
+          "type": "string",
+          "description": "Normalized lowercase email of the owner (PII kept out of published_sites).",
+          "maxLength": 200
+        },
+        "slug": {
+          "type": "string",
+          "description": "URL-safe public slug.",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "storeType": {
+          "type": "string",
+          "description": "Business module type.",
+          "enum": ["food", "roupas", "joias", "petshop", "cosmeticos"]
+        },
+        "nomeRestaurante": {
+          "type": "string",
+          "description": "Restaurant or store display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subtitulo": {
+          "type": "string",
+          "description": "Tagline or subtitle.",
+          "maxLength": 200
+        },
+        "descricaoExperiencia": {
+          "type": "string",
+          "description": "Brand or experience description.",
+          "maxLength": 1000
+        },
+        "endereco": {
+          "type": "string",
+          "description": "Business street address.",
+          "maxLength": 240
+        },
+        "horarioFuncionamento": {
+          "type": "string",
+          "description": "Opening hours.",
+          "maxLength": 160
+        },
+        "modeloTema": {
+          "type": "string",
+          "description": "Base visual theme.",
+          "enum": ["japones", "brasileiro", "arabe", "neutro", "bar-hamburgueria"]
+        },
+        "visualModel": {
+          "type": "string",
+          "description": "Store visual model identifier.",
+          "maxLength": 80
+        },
+        "corDestaque": {
+          "type": "string",
+          "description": "Accent hex color.",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "theme": {
+          "type": "object",
+          "description": "Optional per-site custom color overrides (only changed keys).",
+          "properties": {
+            "bg": { "type": "string", "pattern": "^#[0-9a-fA-F]{3,8}$" },
+            "card": { "type": "string", "pattern": "^#[0-9a-fA-F]{3,8}$" },
+            "text": { "type": "string", "pattern": "^#[0-9a-fA-F]{3,8}$" },
+            "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{3,8}$" }
+          }
+        },
+        "modoImagem": {
+          "type": "string",
+          "description": "Image display mode.",
+          "enum": ["all", "none", "pick"]
+        },
+        "reviewsEnabled": {
+          "type": "boolean",
+          "description": "Whether item reviews are enabled."
+        },
+        "publicado": {
+          "type": "boolean",
+          "description": "Whether the menu or store is published."
+        },
+        "totalItens": {
+          "type": "number",
+          "description": "Total number of items/products."
+        },
+        "itensComImagem": {
+          "type": "number",
+          "description": "Count of items with an image."
+        },
+        "itensSemImagem": {
+          "type": "number",
+          "description": "Count of items without an image."
+        },
+        "totalCategorias": {
+          "type": "number",
+          "description": "Total number of categories."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "slug",
+        "storeType",
+        "nomeRestaurante",
+        "subtitulo",
+        "descricaoExperiencia",
+        "endereco",
+        "horarioFuncionamento",
+        "modeloTema",
+        "visualModel",
+        "corDestaque",
+        "modoImagem",
+        "reviewsEnabled",
+        "publicado",
+        "totalItens",
+        "itensComImagem",
+        "itensSemImagem",
+        "totalCategorias",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AllowedEmail": {
+      "title": "AllowedEmail",
+      "description": "Allowlist entry granting panel access to an authorized email address.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Normalized lowercase email address (matches document ID).",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether access is currently active."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional admin note describing the account holder.",
+          "maxLength": 300
+        },
+        "addedBy": {
+          "type": "string",
+          "description": "Admin email that added or updated this entry.",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp."
+        }
+      },
+      "required": ["email", "active", "note", "addedBy", "createdAt"]
+    },
+    "MenuCategory": {
+      "title": "MenuCategory",
+      "description": "Category inside a restaurant menu or store catalog.",
+      "type": "object",
+      "properties": {
+        "menuId": {
+          "type": "string",
+          "description": "Parent menu document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Owner UID copied from parent menu.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nome": {
+          "type": "string",
+          "description": "Category name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "nomeTraduzido": {
+          "type": "string",
+          "description": "Optional translated subtitle (food themes only).",
+          "maxLength": 120
+        },
+        "icone": {
+          "type": "string",
+          "description": "Category icon key.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "descricao": {
+          "type": "string",
+          "description": "Category description.",
+          "maxLength": 500
+        },
+        "ordem": {
+          "type": "number",
+          "description": "Display order index."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "menuId",
+        "ownerId",
+        "nome",
+        "nomeTraduzido",
+        "icone",
+        "descricao",
+        "ordem",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Dish or product item inside a menu or store.",
+      "type": "object",
+      "properties": {
+        "menuId": {
+          "type": "string",
+          "description": "Parent menu document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "Parent category document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Owner UID copied from parent menu.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nome": {
+          "type": "string",
+          "description": "Item or product name.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "descricao": {
+          "type": "string",
+          "description": "Item description.",
+          "maxLength": 600
+        },
+        "preco": {
+          "type": "number",
+          "description": "Price in BRL."
+        },
+        "imagemUrl": {
+          "type": "string",
+          "description": "Item photo URL.",
+          "maxLength": 500
+        },
+        "imagemFonte": {
+          "type": "string",
+          "description": "Image source origin.",
+          "enum": ["none", "stock", "upload"]
+        },
+        "maisPedido": {
+          "type": "boolean",
+          "description": "Highlighted as popular / best seller."
+        },
+        "especialidade": {
+          "type": "boolean",
+          "description": "Highlighted as specialty / featured."
+        },
+        "disponivel": {
+          "type": "boolean",
+          "description": "Whether the item is available."
+        },
+        "ordem": {
+          "type": "number",
+          "description": "Display order index."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "menuId",
+        "categoryId",
+        "ownerId",
+        "nome",
+        "descricao",
+        "preco",
+        "imagemUrl",
+        "imagemFonte",
+        "maisPedido",
+        "especialidade",
+        "disponivel",
+        "ordem",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ItemReview": {
+      "title": "ItemReview",
+      "description": "Customer or owner rating and comment on a menu/store item.",
+      "type": "object",
+      "properties": {
+        "menuId": {
+          "type": "string",
+          "description": "Parent menu document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemId": {
+          "type": "string",
+          "description": "Reviewed item document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "description": "UID of the reviewer.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Reviewer display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "stars": {
+          "type": "number",
+          "description": "Star rating from 1 to 5."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Optional text review.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "menuId",
+        "itemId",
+        "authorId",
+        "authorName",
+        "stars",
+        "comment",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublishedSite": {
+      "title": "PublishedSite",
+      "description": "Publicly readable published storefront keyed by unique URL slug.",
+      "type": "object",
+      "properties": {
+        "menuId": {
+          "type": "string",
+          "description": "Source owner menu ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Owner UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "description": "Unique URL slug.",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "storeType": {
+          "type": "string",
+          "description": "Business module type.",
+          "enum": ["food", "roupas", "joias", "petshop", "cosmeticos"]
+        },
+        "nomeRestaurante": {
+          "type": "string",
+          "description": "Public restaurant or store name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subtitulo": {
+          "type": "string",
+          "description": "Subtitle.",
+          "maxLength": 200
+        },
+        "descricaoExperiencia": {
+          "type": "string",
+          "description": "Brand description.",
+          "maxLength": 1000
+        },
+        "endereco": {
+          "type": "string",
+          "description": "Public business location.",
+          "maxLength": 240
+        },
+        "horarioFuncionamento": {
+          "type": "string",
+          "description": "Opening hours.",
+          "maxLength": 160
+        },
+        "modeloTema": {
+          "type": "string",
+          "description": "Visual theme model.",
+          "enum": ["japones", "brasileiro", "arabe", "neutro", "bar-hamburgueria"]
+        },
+        "visualModel": {
+          "type": "string",
+          "description": "Store visual model identifier.",
+          "maxLength": 80
+        },
+        "corDestaque": {
+          "type": "string",
+          "description": "Accent hex color.",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "theme": {
+          "type": "object",
+          "description": "Optional per-site custom color overrides (only changed keys).",
+          "properties": {
+            "bg": { "type": "string", "pattern": "^#[0-9a-fA-F]{3,8}$" },
+            "card": { "type": "string", "pattern": "^#[0-9a-fA-F]{3,8}$" },
+            "text": { "type": "string", "pattern": "^#[0-9a-fA-F]{3,8}$" },
+            "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{3,8}$" }
+          }
+        },
+        "modoImagem": {
+          "type": "string",
+          "description": "Image mode.",
+          "enum": ["all", "none", "pick"]
+        },
+        "reviewsEnabled": {
+          "type": "boolean",
+          "description": "Whether reviews are enabled."
+        },
+        "publicado": {
+          "type": "boolean",
+          "description": "Must be true while published."
+        },
+        "totalItens": {
+          "type": "number",
+          "description": "Item count."
+        },
+        "itensComImagem": {
+          "type": "number",
+          "description": "Count of items with photo."
+        },
+        "itensSemImagem": {
+          "type": "number",
+          "description": "Count of items without photo."
+        },
+        "totalCategorias": {
+          "type": "number",
+          "description": "Category count."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Initial publish timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Latest publish update timestamp."
+        }
+      },
+      "required": [
+        "menuId",
+        "ownerId",
+        "slug",
+        "storeType",
+        "nomeRestaurante",
+        "subtitulo",
+        "descricaoExperiencia",
+        "endereco",
+        "horarioFuncionamento",
+        "modeloTema",
+        "visualModel",
+        "corDestaque",
+        "modoImagem",
+        "reviewsEnabled",
+        "publicado",
+        "totalItens",
+        "itensComImagem",
+        "itensSemImagem",
+        "totalCategorias",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublishedCategory": {
+      "title": "PublishedCategory",
+      "description": "Public category snapshot under a published site.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "Parent published slug.",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Owner UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nome": {
+          "type": "string",
+          "description": "Category name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "nomeTraduzido": {
+          "type": "string",
+          "description": "Optional food translation subtitle.",
+          "maxLength": 120
+        },
+        "icone": {
+          "type": "string",
+          "description": "Category icon key.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "descricao": {
+          "type": "string",
+          "description": "Category description.",
+          "maxLength": 500
+        },
+        "ordem": {
+          "type": "number",
+          "description": "Category order index."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update server timestamp."
+        }
+      },
+      "required": [
+        "slug",
+        "ownerId",
+        "nome",
+        "nomeTraduzido",
+        "icone",
+        "descricao",
+        "ordem",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublishedItem": {
+      "title": "PublishedItem",
+      "description": "Public item or product snapshot under a published site.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "Parent published slug.",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "Parent category ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Owner UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nome": {
+          "type": "string",
+          "description": "Item name.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "descricao": {
+          "type": "string",
+          "description": "Item description.",
+          "maxLength": 600
+        },
+        "preco": {
+          "type": "number",
+          "description": "Price in BRL."
+        },
+        "imagemUrl": {
+          "type": "string",
+          "description": "Image URL.",
+          "maxLength": 500
+        },
+        "imagemFonte": {
+          "type": "string",
+          "description": "Image source.",
+          "enum": ["none", "stock", "upload"]
+        },
+        "maisPedido": {
+          "type": "boolean",
+          "description": "Popular highlight."
+        },
+        "especialidade": {
+          "type": "boolean",
+          "description": "Specialty highlight."
+        },
+        "disponivel": {
+          "type": "boolean",
+          "description": "Availability."
+        },
+        "ordem": {
+          "type": "number",
+          "description": "Item order index."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update server timestamp."
+        }
+      },
+      "required": [
+        "slug",
+        "categoryId",
+        "ownerId",
+        "nome",
+        "descricao",
+        "preco",
+        "imagemUrl",
+        "imagemFonte",
+        "maisPedido",
+        "especialidade",
+        "disponivel",
+        "ordem",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublishedReview": {
+      "title": "PublishedReview",
+      "description": "Public item review under a published site (anonymous customer rating allowed).",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "Parent published slug.",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "itemId": {
+          "type": "string",
+          "description": "Target item ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Visitor or reviewer identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Reviewer display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "stars": {
+          "type": "number",
+          "description": "Rating 1..5."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Optional comment.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update server timestamp."
+        }
+      },
+      "required": [
+        "slug",
+        "itemId",
+        "authorId",
+        "authorName",
+        "stars",
+        "comment",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteDoc": {
+      "title": "SiteDoc",
+      "description": "Published or managed storefront document keyed by slug.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "description": "Unique URL slug.",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "storeType": {
+          "type": "string",
+          "description": "Business module type.",
+          "enum": ["food", "roupas", "joias", "petshop", "cosmeticos"]
+        },
+        "nomeRestaurante": {
+          "type": "string",
+          "description": "Site display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subtitulo": {
+          "type": "string",
+          "description": "Subtitle.",
+          "maxLength": 200
+        },
+        "descricaoExperiencia": {
+          "type": "string",
+          "description": "Brand description.",
+          "maxLength": 1000
+        },
+        "endereco": {
+          "type": "string",
+          "description": "Street address.",
+          "maxLength": 240
+        },
+        "horarioFuncionamento": {
+          "type": "string",
+          "description": "Opening hours.",
+          "maxLength": 160
+        },
+        "modeloTema": {
+          "type": "string",
+          "description": "Visual theme model.",
+          "enum": ["japones", "brasileiro", "arabe", "neutro", "bar-hamburgueria"]
+        },
+        "visualModel": {
+          "type": "string",
+          "description": "Store visual model identifier.",
+          "maxLength": 80
+        },
+        "corDestaque": {
+          "type": "string",
+          "description": "Accent hex color.",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "theme": {
+          "type": "object",
+          "description": "Optional per-site custom color overrides (only changed keys).",
+          "properties": {
+            "bg": { "type": "string", "pattern": "^#[0-9a-fA-F]{3,8}$" },
+            "card": { "type": "string", "pattern": "^#[0-9a-fA-F]{3,8}$" },
+            "text": { "type": "string", "pattern": "^#[0-9a-fA-F]{3,8}$" },
+            "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{3,8}$" }
+          }
+        },
+        "modoImagem": {
+          "type": "string",
+          "description": "Image mode.",
+          "enum": ["all", "none", "pick"]
+        },
+        "reviewsEnabled": {
+          "type": "boolean",
+          "description": "Whether reviews are enabled."
+        },
+        "publicado": {
+          "type": "boolean",
+          "description": "Whether the site is published."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update server timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "slug",
+        "storeType",
+        "nomeRestaurante",
+        "subtitulo",
+        "descricaoExperiencia",
+        "endereco",
+        "horarioFuncionamento",
+        "modeloTema",
+        "visualModel",
+        "corDestaque",
+        "modoImagem",
+        "reviewsEnabled",
+        "publicado",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SitePhotoPack": {
+      "title": "SitePhotoPack",
+      "description": "Curated photo pack linked to a site slug.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "Parent site slug.",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Owner UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Photo pack title.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "query": {
+          "type": "string",
+          "description": "Search query used for the pack.",
+          "maxLength": 200
+        },
+        "coverUrl": {
+          "type": "string",
+          "description": "Cover photo URL.",
+          "maxLength": 500
+        },
+        "totalPhotos": {
+          "type": "number",
+          "description": "Number of photos in pack."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update server timestamp."
+        }
+      },
+      "required": ["slug", "ownerId", "title", "query", "coverUrl", "totalPhotos", "createdAt", "updatedAt"]
+    },
+    "SiteThumbPack": {
+      "title": "SiteThumbPack",
+      "description": "Packed 160px thumbnail images (up to 700 KB per doc) under /sites/{slug}/photoPacks/thumbsN.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[a-z0-9-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "packIndex": { "type": "number" },
+        "items": { "type": "object" },
+        "byteSize": { "type": "number" },
+        "hash": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "ownerId", "packIndex", "items", "byteSize", "hash", "updatedAt"]
+    },
+    "SitePhotoLarge": {
+      "title": "SitePhotoLarge",
+      "description": "Single compressed 360px modal photo under /sites/{slug}/photosLarge/{itemId}.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[a-z0-9-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dataUrl": { "type": "string", "minLength": 20, "maxLength": 100000 },
+        "mimeType": { "type": "string", "enum": ["image/webp", "image/jpeg"] },
+        "byteSize": { "type": "number" },
+        "hash": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "ownerId", "itemId", "dataUrl", "mimeType", "byteSize", "hash", "updatedAt"]
+    },
+    "SiteReview": {
+      "title": "SiteReview",
+      "description": "Customer rating under /sites/{slug}/reviews/{reviewId}.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "Parent site slug.",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "itemId": {
+          "type": "string",
+          "description": "Target item ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Reviewer identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Reviewer display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "stars": {
+          "type": "number",
+          "description": "Star rating 1..5."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Optional comment.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update server timestamp."
+        }
+      },
+      "required": ["slug", "itemId", "authorId", "authorName", "stars", "comment", "createdAt", "updatedAt"]
+    },
+    "DraftMenu": {
+      "title": "DraftMenu",
+      "description": "Saved work-in-progress draft document under /rascunhos/{draftId}.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Draft title.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "storeType": {
+          "type": "string",
+          "description": "Business module type.",
+          "enum": ["food", "roupas", "joias", "petshop", "cosmeticos"]
+        },
+        "payloadJson": {
+          "type": "string",
+          "description": "Serialized draft summary.",
+          "maxLength": 20000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update server timestamp."
+        }
+      },
+      "required": ["ownerId", "title", "storeType", "payloadJson", "createdAt", "updatedAt"]
+    },
+    "CustomerUser": {
+      "title": "CustomerUser",
+      "description": "Public booking customer profile with LGPD consent (PII isolated to owning UID and Admin).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "nome": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "whatsapp": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 200 },
+        "lgpdConsent": { "type": "boolean" },
+        "lgpdAcceptedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "nome", "whatsapp", "email", "lgpdConsent", "lgpdAcceptedAt", "createdAt", "updatedAt"]
+    },
+    "Agenda": {
+      "title": "Agenda",
+      "description": "Booking page configuration owned by an authorized sites.com user.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerEmail": { "type": "string", "maxLength": 200 },
+        "businessType": { "type": "string", "enum": ["barbearia", "salao", "estetica", "clinica", "personal"] },
+        "visualModel": { "type": "string", "enum": ["barbearia", "atelier", "clinica", "pulso", "neutro"] },
+        "nome": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "endereco": { "type": "string", "maxLength": 240 },
+        "instagram": { "type": "string", "maxLength": 120 },
+        "sobre": { "type": "string", "maxLength": 280 },
+        "heroImage": { "type": "string", "maxLength": 500 },
+        "theme": {
+          "type": "object",
+          "properties": {
+            "bg": { "type": "string" },
+            "card": { "type": "string" },
+            "text": { "type": "string" },
+            "accent": { "type": "string" }
+          }
+        },
+        "servicos": { "type": "array" },
+        "profissionais": { "type": "array" },
+        "horarioSemana": { "type": "object" },
+        "almoco": { "type": "object" },
+        "slotMinutos": { "type": "number" },
+        "antecedenciaMin": { "type": "number" },
+        "diasAFrente": { "type": "number" },
+        "cancelamentoPrazoMin": { "type": "number" },
+        "diasBloqueados": { "type": "array" },
+        "datasEspeciais": { "type": "array" },
+        "reviewsEnabled": { "type": "boolean" },
+        "publicado": { "type": "boolean" },
+        "lastOwnerSeenAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug", "ownerId", "ownerEmail", "businessType", "visualModel", "nome",
+        "whatsapp", "endereco", "instagram", "heroImage", "servicos", "profissionais",
+        "horarioSemana", "almoco", "slotMinutos", "antecedenciaMin", "diasAFrente",
+        "cancelamentoPrazoMin", "diasBloqueados", "reviewsEnabled", "publicado",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "AgendaDay": {
+      "title": "AgendaDay",
+      "description": "Public slot occupancy map for a single day without customer PII.",
+      "type": "object",
+      "properties": {
+        "dateStr": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "slots": { "type": "object" },
+        "blockedAllDay": { "type": "boolean" }
+      },
+      "required": ["dateStr", "slots"]
+    },
+    "AgendaBooking": {
+      "title": "AgendaBooking",
+      "description": "Customer or manual reservation inside an agenda.",
+      "type": "object",
+      "properties": {
+        "agendaSlug": { "type": "string" },
+        "customerUid": { "type": "string" },
+        "nome": { "type": "string" },
+        "whatsapp": { "type": "string" },
+        "email": { "type": "string" },
+        "servicos": { "type": "array" },
+        "profissionalId": { "type": "string" },
+        "profissionalNome": { "type": "string" },
+        "dataStr": { "type": "string" },
+        "horaInicio": { "type": "string" },
+        "slotKey": { "type": "string" },
+        "slotKeys": { "type": "array" },
+        "dataHora": { "type": "string", "format": "date-time" },
+        "duracaoMin": { "type": "number" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["confirmado", "cancelado_cliente", "cancelado_estabelecimento", "concluido"] },
+        "motivoCancelamento": { "type": "string" },
+        "foraDoNovoHorario": { "type": "boolean" },
+        "anonymized": { "type": "boolean" },
+        "reviewed": { "type": "boolean" },
+        "isManual": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "agendaSlug", "customerUid", "nome", "whatsapp", "email", "servicos",
+        "profissionalId", "profissionalNome", "dataStr", "horaInicio", "slotKey",
+        "dataHora", "duracaoMin", "total", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "AgendaReview": {
+      "title": "AgendaReview",
+      "description": "Verified customer review linked 1:1 to a concluded booking.",
+      "type": "object",
+      "properties": {
+        "agendaSlug": { "type": "string" },
+        "bookingId": { "type": "string" },
+        "customerUid": { "type": "string" },
+        "customerName": { "type": "string" },
+        "stars": { "type": "number" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["agendaSlug", "bookingId", "customerUid", "customerName", "stars", "comment", "createdAt"]
+    },
+    "SiteDailyStats": {
+      "title": "SiteDailyStats",
+      "description": "Anonymous daily aggregate counters per site slug (no IP, name, email, or visitor ID).",
+      "type": "object",
+      "properties": {
+        "visitas": { "type": "number" },
+        "itemViews": { "type": "object" },
+        "carrinho": { "type": "number" },
+        "agendar": { "type": "number" },
+        "agendamentos": { "type": "number" },
+        "whatsapp": { "type": "number" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents keyed by Auth UID."
+    },
+    "/usuarios/{userId}": {
+      "schema": { "$ref": "#/entities/CustomerUser" },
+      "description": "Public booking customer profiles isolated by UID and Admin."
+    },
+    "/allowedEmails/{emailId}": {
+      "schema": { "$ref": "#/entities/AllowedEmail" },
+      "description": "Allowlist of authorized emails managed by the Admin."
+    },
+    "/menus/{menuId}": {
+      "schema": { "$ref": "#/entities/MenuSite" },
+      "description": "Restaurant menus and store catalogs owned by authorized users."
+    },
+    "/menus/{menuId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/MenuCategory" },
+      "description": "Ordered categories belonging to a menu or store."
+    },
+    "/menus/{menuId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Ordered dishes or products belonging to a menu or store."
+    },
+    "/menus/{menuId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ItemReview" },
+      "description": "Star ratings and comments for items in a menu or store."
+    },
+    "/published_sites/{slug}": {
+      "schema": { "$ref": "#/entities/PublishedSite" },
+      "description": "Publicly readable snapshots of published menus and stores keyed by slug."
+    },
+    "/published_sites/{slug}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/PublishedCategory" },
+      "description": "Public categories for a published menu or store."
+    },
+    "/published_sites/{slug}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/PublishedItem" },
+      "description": "Public items/products for a published menu or store."
+    },
+    "/published_sites/{slug}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/PublishedReview" },
+      "description": "Public item reviews for a published menu or store."
+    },
+    "/sites/{slug}": {
+      "schema": { "$ref": "#/entities/SiteDoc" },
+      "description": "Sites collection keyed by slug with full Admin control."
+    },
+    "/sites/{slug}/photoPacks/{packId}": {
+      "schema": { "$ref": "#/entities/SitePhotoPack" },
+      "description": "Photo packs and packed 160px thumbnails (thumbs1, thumbs2...) associated with a site slug."
+    },
+    "/sites/{slug}/photosLarge/{itemId}": {
+      "schema": { "$ref": "#/entities/SitePhotoLarge" },
+      "description": "Compressed 360px modal photos keyed by itemId (public single-doc get when published; list owner/Admin only)."
+    },
+    "/sites/{slug}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/SiteReview" },
+      "description": "Customer reviews associated with a site slug."
+    },
+    "/rascunhos/{draftId}": {
+      "schema": { "$ref": "#/entities/DraftMenu" },
+      "description": "Draft sites saved by authorized users."
+    },
+    "/agendas/{slug}": {
+      "schema": { "$ref": "#/entities/Agenda" },
+      "description": "Booking site documents keyed by unique URL slug."
+    },
+    "/agendas/{slug}/dias/{dateId}": {
+      "schema": { "$ref": "#/entities/AgendaDay" },
+      "description": "Slot availability map per date without customer PII."
+    },
+    "/agendas/{slug}/reservas/{reservaId}": {
+      "schema": { "$ref": "#/entities/AgendaBooking" },
+      "description": "Booking records readable only by the customer, agenda owner, and Admin."
+    },
+    "/agendas/{slug}/avaliacoes/{reviewId}": {
+      "schema": { "$ref": "#/entities/AgendaReview" },
+      "description": "Customer reviews tied 1:1 to concluded bookings."
+    },
+    "/estatisticas/{slug}/dias/{dateId}": {
+      "schema": { "$ref": "#/entities/SiteDailyStats" },
+      "description": "Anonymous daily visit and interaction counters per site slug (bounded public increment, owner/Admin read only)."
+    }
+  }
+}

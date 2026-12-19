@@ -1,0 +1,8 @@
+{
+  "name": "Remix MenuForge",
+  "description": "Plataforma SaaS para restaurantes criarem e publicarem cardápios digitais completos com escala adaptativa e múltiplos temas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

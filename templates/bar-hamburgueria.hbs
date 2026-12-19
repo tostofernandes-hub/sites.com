@@ -1,0 +1,828 @@
+{{!-- MODELO 5 — Bar & Hamburgueria (Urbano e Moderno) --}}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{menu.nomeRestaurante}} — {{#if menu.isStore}}Catálogo Digital{{else}}Cardápio Digital{{/if}}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  {{{extraFontsHtml}}}
+  <style>{{{inlineCss}}}</style>
+</head>
+<body class="{{#if menu.isStore}}mf-is-store{{/if}}">
+  {{{topoSvgHtml}}}
+  <div class="mf-sticky-top" id="topo">
+    <header class="mf-header">
+      <div class="mf-header-inner">
+        <a href="#topo" class="mf-brand">{{menu.nomeRestaurante}}</a>
+        <div class="mf-header-actions">
+          <button type="button" class="mf-icon-btn" id="btn-toggle-search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>Buscar</span>
+          </button>
+          <button type="button" class="mf-icon-btn mf-comanda-btn" id="btn-open-comanda">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            <span>{{menu.texts.cartLabel}} (<span id="comanda-count">0</span>)</span>
+          </button>
+        </div>
+      </div>
+      <div class="mf-search-bar" id="search-bar">
+        <input type="search" id="search-input" class="mf-search-input" placeholder="{{menu.texts.searchPlaceholder}}" />
+      </div>
+    </header>
+
+    <nav class="mf-sticky-nav" aria-label="{{#if menu.isStore}}Categorias do catálogo{{else}}Categorias do cardápio{{/if}}">
+      <div class="mf-sticky-scroll">
+        {{#each categorias}}<a href="#{{anchorId}}" class="mf-cat-link">{{nome}}</a>{{/each}}
+      </div>
+    </nav>
+  </div>
+
+  <div class="mf-hero-wrap">
+    <section class="mf-hero">
+      <div class="mf-hero-kicker">{{#if menu.isStore}}{{menu.texts.heroKicker}}{{else}}Smash · Chope Artesanal · Brasa{{/if}}</div>
+      <h1 class="mf-hero-title">{{menu.nomeRestaurante}}</h1>
+      {{#if menu.subtitulo}}<p class="mf-hero-subtitle">{{menu.subtitulo}}</p>{{/if}}
+      {{#if menu.descricaoExperiencia}}<p class="mf-hero-desc">{{menu.descricaoExperiencia}}</p>{{/if}}
+      <div class="mf-hero-meta">
+        {{#if menu.endereco}}<span>{{menu.endereco}}</span>{{/if}}
+        {{#if menu.horarioFuncionamento}}<span>· {{menu.horarioFuncionamento}}</span>{{/if}}
+      </div>
+      <div class="mf-hero-actions">
+        <a href="#cardapio-inicio" class="mf-btn-primary">{{menu.texts.viewAllCta}}</a>
+        <button type="button" class="mf-btn-secondary" id="btn-hero-comanda">{{menu.texts.viewCartCta}}</button>
+      </div>
+    </section>
+  </div>
+
+  <main class="mf-main" id="cardapio-inicio">
+    <div class="mf-filters">
+      <button type="button" class="mf-filter-pill active" data-filter="all">Todos ({{menu.totalItens}})</button>
+      <button type="button" class="mf-filter-pill" data-filter="popular">{{menu.texts.popularFilterLabel}} ({{menu.totalMaisPedidos}})</button>
+      <button type="button" class="mf-filter-pill" data-filter="specialty">{{menu.texts.specialtyFilterLabel}} ({{menu.totalEspecialidades}})</button>
+    </div>
+
+    {{#each categorias}}
+      <section class="mf-category-section" id="{{anchorId}}">
+        {{#if sectionDoodlesHtml}}<div class="mf-section-doodles" aria-hidden="true">{{{sectionDoodlesHtml}}}</div>{{/if}}
+        <div class="mf-category-head">
+          <div class="mf-category-title-wrap">
+            <span class="mf-category-icon" aria-hidden="true">{{{iconeSvg}}}</span>
+            <div style="min-width:0;">
+              <h2 class="mf-category-title">{{nome}}</h2>
+              {{#if nomeTraduzido}}<div class="mf-category-translated">{{nomeTraduzido}}</div>{{/if}}
+            </div>
+          </div>
+          <span class="mf-category-count">{{count}} {{@root.menu.texts.itemPlural}}</span>
+        </div>
+        {{#if descricao}}<p class="mf-category-desc">{{descricao}}</p>{{/if}}
+        <div class="mf-items-grid">
+          {{#each itens}}
+            <article class="mf-item-card {{scaleClass}}{{#unless hasMedia}} mf-card-no-image{{/unless}}"
+              data-id="{{id}}"
+              data-name="{{nome}}"
+              data-cat="{{categoriaNome}}"
+              data-desc="{{descricaoCompleta}}"
+              data-preco="{{preco}}"
+              data-preco-fmt="{{precoFormatado}}"
+              data-img="{{imagemUrl}}"
+              data-popular="{{#if maisPedido}}1{{else}}0{{/if}}"
+              data-specialty="{{#if especialidade}}1{{else}}0{{/if}}">
+              {{#if doodlesHtml}}<div class="mf-card-doodles" aria-hidden="true">{{{doodlesHtml}}}</div>{{/if}}
+              {{#if maisPedido}}<span class="mf-popular-stamp">{{@root.menu.texts.popularBadgeLabel}}</span>{{/if}}
+              {{#if hasMedia}}
+                <div class="mf-item-media {{#if hasImage}}mf-media-photo{{else}}mf-media-placeholder{{/if}}">
+                  {{#if hasImage}}
+                    <img src="{{imagemUrl}}" alt="{{nome}}" loading="lazy" />
+                  {{else}}
+                    <span class="mf-placeholder-icon" aria-hidden="true">{{{iconeSvg}}}</span>
+                  {{/if}}
+                </div>
+              {{/if}}
+              <div class="mf-item-body">
+                {{#if hasMedia}}
+                  <div>
+                    <h3 class="mf-item-name">{{nome}}</h3>
+                    {{#if @root.menu.reviewsEnabled}}
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                    {{/if}}
+                    {{#if descricao}}<p class="mf-item-desc">{{descricao}}</p>{{/if}}
+                  </div>
+                {{else}}
+                  <div>
+                    <h3 class="mf-item-name">{{nome}}</h3>
+                    {{#if @root.menu.reviewsEnabled}}
+                    <div class="mf-item-rating is-empty" aria-label="Sem avaliações">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span class="mf-rating-val">Sem avaliações</span>
+                      <span class="mf-rating-count"></span>
+                    </div>
+                    {{/if}}
+                  </div>
+                  {{#if descricao}}<p class="mf-item-desc">{{descricao}}</p>{{/if}}
+                {{/if}}
+                <div class="mf-item-footer">
+                  <span class="mf-item-price">R$ {{precoFormatado}}</span>
+                  <div class="mf-add-wrap" data-id="{{id}}" data-nome="{{nome}}" data-preco="{{preco}}">
+                    <button type="button" class="mf-add-btn" data-id="{{id}}" data-nome="{{nome}}" data-preco="{{preco}}">{{@root.menu.texts.ctaLabel}}</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          {{/each}}
+        </div>
+      </section>
+    {{/each}}
+
+    <div class="mf-empty-state" id="empty-filter-state" style="display:none;">{{menu.texts.emptyFilterText}}</div>
+  </main>
+
+  <button type="button" class="mf-back-top" id="btn-back-top" aria-label="Voltar ao topo">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+  </button>
+
+  {{#if menu.isStore}}
+  <button type="button" class="mf-store-cart-fab" id="mf-store-cart-fab" aria-label="Abrir carrinho">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+    <span class="mf-store-cart-badge" id="mf-store-cart-badge">0</span>
+  </button>
+  {{/if}}
+
+  <div class="mf-drawer-backdrop" id="comanda-backdrop">
+    {{#if menu.isStore}}
+    <aside class="mf-drawer" role="dialog" aria-modal="true" aria-label="{{menu.texts.cartTitle}}">
+      <div class="mf-drawer-head">
+        <strong style="font-size:20px;font-family:var(--font-display);letter-spacing:0.04em;">{{menu.texts.cartTitle}}</strong>
+        <div class="mf-drawer-head-actions">
+          <button type="button" class="mf-clear-discrete" id="btn-clear-comanda" style="display:none;">{{menu.texts.clearCartLabel}}</button>
+          <button type="button" class="mf-icon-btn" id="btn-close-comanda">Fechar</button>
+        </div>
+      </div>
+      <div class="mf-drawer-list" id="comanda-list"></div>
+      <div style="border-top:1px solid var(--border-subtle);padding-top:14px;">
+        <div class="mf-cart-total-row">
+          <span>Total</span>
+          <span id="comanda-total" style="color:var(--accent);">R$ 0,00</span>
+        </div>
+        <button type="button" class="mf-checkout-open-btn" id="btn-open-checkout" disabled>{{menu.texts.checkoutButtonLabel}}</button>
+      </div>
+    </aside>
+    {{else}}
+    <aside class="mf-drawer" aria-label="Sua Comanda">
+      <div class="mf-drawer-head">
+        <strong style="font-size:20px;font-family:var(--font-display);letter-spacing:0.04em;">Sua Comanda</strong>
+        <button type="button" class="mf-icon-btn" id="btn-close-comanda">Fechar</button>
+      </div>
+      <div class="mf-drawer-list" id="comanda-list"></div>
+      <div style="border-top:1px solid var(--border-subtle);padding-top:14px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px;font-weight:700;">
+          <span>Total estimado</span>
+          <span id="comanda-total" style="color:var(--accent);">R$ 0,00</span>
+        </div>
+        <button type="button" class="mf-btn-primary" id="btn-clear-comanda" style="width:100%;">Limpar Comanda</button>
+      </div>
+    </aside>
+    {{/if}}
+  </div>
+
+  {{#if menu.isStore}}
+  <div class="mf-modal-backdrop mf-checkout-backdrop" id="checkout-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="checkout-modal-title">
+    <div class="mf-modal-dialog mf-checkout-dialog">
+      <button type="button" class="mf-modal-close" id="btn-close-checkout" aria-label="Fechar checkout">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div class="mf-checkout-body">
+        <div class="mf-checkout-kicker">Resumo do Pedido</div>
+        <h2 class="mf-modal-title" id="checkout-modal-title">Finalizar Compra</h2>
+        <div class="mf-checkout-summary" id="checkout-summary-list"></div>
+        <div class="mf-checkout-total-bar">
+          <span>Total</span>
+          <span id="checkout-total-val" style="color:var(--accent);">R$ 0,00</span>
+        </div>
+        <div class="mf-checkout-fields">
+          <label class="mf-checkout-label">
+            <span>Nome</span>
+            <input type="text" id="checkout-name" class="mf-checkout-input" placeholder="Seu nome completo" />
+          </label>
+          <label class="mf-checkout-label">
+            <span>WhatsApp</span>
+            <input type="tel" id="checkout-whatsapp" class="mf-checkout-input" placeholder="(11) 99999-9999" />
+          </label>
+          <label class="mf-checkout-label">
+            <span>Endereço / Observações</span>
+            <textarea id="checkout-address" class="mf-checkout-textarea" placeholder="Rua, número, complemento e observações..."></textarea>
+          </label>
+        </div>
+        <div class="mf-payment-reserved">
+          <div>
+            <div class="mf-payment-title">Forma de pagamento</div>
+            <div class="mf-payment-sub">Integração de pagamentos disponível nas próximas atualizações.</div>
+          </div>
+          <span class="mf-payment-badge">Em breve</span>
+        </div>
+        <button type="button" class="mf-checkout-confirm-btn" id="btn-confirm-checkout" aria-label="Confirmar pedido" disabled>Pagamento em breve</button>
+      </div>
+    </div>
+  </div>
+  {{/if}}
+
+  <div class="mf-modal-backdrop" id="item-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-item-title">
+    <div class="mf-modal-dialog">
+      <button type="button" class="mf-modal-close" id="btn-close-item-modal" aria-label="Fechar detalhes">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div class="mf-modal-hero" id="modal-item-hero"></div>
+      <div class="mf-modal-body">
+        <div class="mf-modal-cat" id="modal-item-cat"></div>
+        <h2 class="mf-modal-title" id="modal-item-title"></h2>
+        <p class="mf-modal-desc" id="modal-item-desc"></p>
+        <div class="mf-modal-price-row">
+          <span class="mf-modal-price" id="modal-item-price"></span>
+          <button type="button" class="mf-add-btn" id="modal-add-btn">{{menu.texts.modalCtaLabel}}</button>
+        </div>
+        {{#if menu.reviewsEnabled}}
+        <section class="mf-reviews-section" aria-label="Avaliações">
+          <div class="mf-reviews-head">
+            <h3 class="mf-reviews-title">Avaliações</h3>
+            <div class="mf-reviews-summary" id="modal-reviews-summary"></div>
+          </div>
+          <div class="mf-stars-row" id="modal-stars-row" role="radiogroup" aria-label="Nota de 1 a 5 estrelas"></div>
+          <textarea id="modal-review-comment" class="mf-review-textarea" placeholder="{{menu.texts.reviewPlaceholder}}"></textarea>
+          <div class="mf-review-actions">
+            <button type="button" class="mf-review-submit" id="modal-review-submit">Enviar Avaliação</button>
+            <span id="modal-review-status"></span>
+          </div>
+          <div class="mf-reviews-list" id="modal-reviews-list"></div>
+        </section>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const comanda = new Map();
+      const backdrop = document.getElementById('comanda-backdrop');
+      const listEl = document.getElementById('comanda-list');
+      const countEl = document.getElementById('comanda-count');
+      const totalEl = document.getElementById('comanda-total');
+      const searchBar = document.getElementById('search-bar');
+      const searchInput = document.getElementById('search-input');
+      const emptyState = document.getElementById('empty-filter-state');
+      const modalBackdrop = document.getElementById('item-modal-backdrop');
+      const modalHero = document.getElementById('modal-item-hero');
+      const modalCat = document.getElementById('modal-item-cat');
+      const modalTitle = document.getElementById('modal-item-title');
+      const modalDesc = document.getElementById('modal-item-desc');
+      const modalPrice = document.getElementById('modal-item-price');
+      const modalAddBtn = document.getElementById('modal-add-btn');
+      const modalSummary = document.getElementById('modal-reviews-summary');
+      const modalStarsRow = document.getElementById('modal-stars-row');
+      const modalComment = document.getElementById('modal-review-comment');
+      const modalSubmit = document.getElementById('modal-review-submit');
+      const modalStatus = document.getElementById('modal-review-status');
+      const modalList = document.getElementById('modal-reviews-list');
+      const REVIEWS_ENABLED = {{#if menu.reviewsEnabled}}true{{else}}false{{/if}};
+      const IS_STORE = {{#if menu.isStore}}true{{else}}false{{/if}};
+      const STORE_ID = {{{json menu.id}}};
+      const CART_STORAGE_KEY = 'cart:' + STORE_ID;
+      const CTA_LABEL = {{{json menu.texts.ctaLabel}}};
+      const FALLBACK_DESC = {{{json menu.texts.fallbackDesc}}};
+      const EMPTY_CART_TEXT = {{{json menu.texts.emptyCartText}}};
+      const cartFab = document.getElementById('mf-store-cart-fab');
+      const cartBadge = document.getElementById('mf-store-cart-badge');
+      const btnClearComanda = document.getElementById('btn-clear-comanda');
+      const btnOpenCheckout = document.getElementById('btn-open-checkout');
+      const checkoutBackdrop = document.getElementById('checkout-modal-backdrop');
+      const checkoutSummaryList = document.getElementById('checkout-summary-list');
+      const checkoutTotalVal = document.getElementById('checkout-total-val');
+      const btnCloseCheckout = document.getElementById('btn-close-checkout');
+      const btnConfirmCheckout = document.getElementById('btn-confirm-checkout');
+      function handleCheckout(cart, total, customer) {
+        // TODO: integrar pagamento aqui
+      }
+      let currentFilter = 'all';
+      let currentModalCard = null;
+      let selectedStars = 0;
+
+      document.querySelectorAll('.mf-item-card').forEach(function (card, idx) {
+        let cid = card.getAttribute('data-id');
+        if (!cid) {
+          cid = 'item-' + idx;
+          card.setAttribute('data-id', cid);
+        }
+        const wrap = card.querySelector('.mf-add-wrap');
+        if (wrap && !wrap.getAttribute('data-id')) wrap.setAttribute('data-id', cid);
+        const btn = card.querySelector('.mf-add-btn');
+        if (btn && !btn.getAttribute('data-id')) btn.setAttribute('data-id', cid);
+      });
+
+      function createStarSvg(size, filled) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', String(size)); svg.setAttribute('height', String(size));
+        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', filled ? 'currentColor' : 'none');
+        svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+        const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        poly.setAttribute('points', '12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2');
+        svg.appendChild(poly); return svg;
+      }
+
+      function getSavedReview(itemId) {
+        try {
+          if (localStorage.getItem('reviewed_' + itemId) !== 'true') return null;
+          const raw = localStorage.getItem('review_data_' + itemId);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          const stars = Number(parsed && parsed.stars);
+          if (!Number.isFinite(stars) || stars < 1 || stars > 5) return null;
+          return {
+            stars: stars,
+            comment: typeof parsed.comment === 'string' ? parsed.comment.trim() : '',
+            dateLabel: typeof parsed.dateLabel === 'string' && parsed.dateLabel ? parsed.dateLabel : 'Sua avaliação',
+          };
+        } catch (e) { return null; }
+      }
+
+      function computeRating(card) {
+        const id = card.getAttribute('data-id');
+        const saved = getSavedReview(id);
+        if (!saved) return { avg: null, count: 0, saved: null };
+        return { avg: Number(saved.stars.toFixed(1)), count: 1, saved: saved };
+      }
+
+      function syncCardRatingUI(card) {
+        if (!REVIEWS_ENABLED) return;
+        const info = computeRating(card);
+        const ratingEl = card.querySelector('.mf-item-rating');
+        const valEl = card.querySelector('.mf-rating-val');
+        const countSpan = card.querySelector('.mf-rating-count');
+        if (ratingEl) {
+          const oldSvg = ratingEl.querySelector('svg');
+          const nextSvg = createStarSvg(13, info.count > 0);
+          if (oldSvg) ratingEl.replaceChild(nextSvg, oldSvg);
+          if (info.count > 0 && info.avg !== null) {
+            ratingEl.classList.remove('is-empty');
+            ratingEl.setAttribute('aria-label', 'Avaliação ' + info.avg.toFixed(1).replace('.', ',') + ' de 5 estrelas');
+          } else {
+            ratingEl.classList.add('is-empty');
+            ratingEl.setAttribute('aria-label', 'Sem avaliações');
+          }
+        }
+        if (valEl) valEl.textContent = info.count > 0 && info.avg !== null ? info.avg.toFixed(1).replace('.', ',') : 'Sem avaliações';
+        if (countSpan) countSpan.textContent = info.count > 0 ? '(' + info.count + ')' : '';
+      }
+
+      if (REVIEWS_ENABLED) {
+        document.querySelectorAll('.mf-item-card').forEach(syncCardRatingUI);
+      }
+
+      function renderStarsSelector(locked) {
+        if (!modalStarsRow) return;
+        modalStarsRow.textContent = '';
+        for (let i = 1; i <= 5; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mf-star-btn' + (i <= selectedStars ? ' lit' : '');
+          btn.setAttribute('aria-label', i + ' estrela' + (i > 1 ? 's' : ''));
+          btn.disabled = locked;
+          btn.appendChild(createStarSvg(24, i <= selectedStars));
+          btn.addEventListener('click', function () {
+            if (locked) return;
+            selectedStars = i; renderStarsSelector(false);
+            if (modalStatus && modalStatus.className === 'mf-review-error') modalStatus.textContent = '';
+          });
+          modalStarsRow.appendChild(btn);
+        }
+      }
+
+      function renderModalReviews(card) {
+        if (!REVIEWS_ENABLED || !modalSummary || !modalList) return;
+        const info = computeRating(card);
+        modalSummary.textContent = ''; modalSummary.appendChild(createStarSvg(15, info.count > 0));
+        const txt = document.createElement('span');
+        if (info.count > 0 && info.avg !== null) {
+          txt.textContent = info.avg.toFixed(1).replace('.', ',') + ' (' + info.count + (info.count === 1 ? ' avaliação' : ' avaliações') + ')';
+        } else {
+          txt.textContent = 'Sem avaliações';
+        }
+        modalSummary.appendChild(txt);
+        const allReviews = info.saved
+          ? [{ author: 'Você', stars: info.saved.stars, comment: info.saved.comment, dateLabel: info.saved.dateLabel || 'Agora' }]
+          : [];
+        modalList.textContent = '';
+        if (allReviews.length === 0) {
+          const emptyP = document.createElement('p');
+          emptyP.style.fontSize = '13px';
+          emptyP.style.color = 'var(--text-muted)';
+          emptyP.style.margin = '4px 0 0';
+          emptyP.textContent = 'Nenhuma avaliação ainda. Seja o primeiro a avaliar!';
+          modalList.appendChild(emptyP);
+          return;
+        }
+        allReviews.forEach(function (rev) {
+          const row = document.createElement('div'); row.className = 'mf-review-card';
+          const head = document.createElement('div'); head.className = 'mf-review-card-head';
+          const author = document.createElement('strong'); author.textContent = rev.author + ' · ' + rev.dateLabel;
+          const starsWrap = document.createElement('span'); starsWrap.className = 'mf-review-card-stars';
+          for (let s = 1; s <= 5; s++) starsWrap.appendChild(createStarSvg(13, s <= Number(rev.stars || 5)));
+          head.appendChild(author); head.appendChild(starsWrap);
+          row.appendChild(head);
+          if (rev.comment) {
+            const p = document.createElement('p'); p.className = 'mf-review-card-text'; p.textContent = rev.comment;
+            row.appendChild(p);
+          }
+          modalList.appendChild(row);
+        });
+      }
+
+      function openItemModal(card) {
+        currentModalCard = card;
+        const id = card.getAttribute('data-id');
+        const nome = card.getAttribute('data-name') || '';
+        const cat = card.getAttribute('data-cat') || '';
+        const desc = card.getAttribute('data-desc') || '';
+        const precoFmt = card.getAttribute('data-preco-fmt') || '0,00';
+        const imgUrl = card.getAttribute('data-img') || '';
+
+        modalHero.textContent = '';
+        if (imgUrl) {
+          const img = document.createElement('img'); img.src = imgUrl; img.alt = nome; modalHero.appendChild(img);
+        } else {
+          const ph = document.createElement('div');
+          ph.style.display = 'flex'; ph.style.alignItems = 'center'; ph.style.justifyContent = 'center';
+          ph.style.width = '100%'; ph.style.height = '100%'; ph.style.opacity = '0.55';
+          const iconEl = card.querySelector('.mf-placeholder-icon svg');
+          if (iconEl) { const clone = iconEl.cloneNode(true); clone.setAttribute('width', '46'); clone.setAttribute('height', '46'); ph.appendChild(clone); }
+          modalHero.appendChild(ph);
+        }
+
+        modalCat.textContent = cat; modalTitle.textContent = nome;
+        modalDesc.textContent = desc || FALLBACK_DESC;
+        modalPrice.textContent = 'R$ ' + precoFmt;
+
+        if (REVIEWS_ENABLED && modalComment && modalSubmit && modalStatus) {
+          const saved = getSavedReview(id);
+          const alreadyReviewed = Boolean(saved);
+          selectedStars = saved ? Number(saved.stars || 5) : 0;
+          modalComment.value = saved ? (saved.comment || '') : '';
+          modalComment.disabled = alreadyReviewed; modalSubmit.disabled = alreadyReviewed;
+          modalStatus.className = alreadyReviewed ? 'mf-review-msg' : '';
+          modalStatus.textContent = alreadyReviewed ? 'Você já avaliou este item' : '';
+          renderStarsSelector(alreadyReviewed); renderModalReviews(card);
+        }
+        modalBackdrop.classList.add('open');
+      }
+
+      function createCounterIconSvg(kind) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '16');
+        svg.setAttribute('height', '16');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2.5');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        const h = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        h.setAttribute('x1', '5'); h.setAttribute('y1', '12'); h.setAttribute('x2', '19'); h.setAttribute('y2', '12');
+        svg.appendChild(h);
+        if (kind === 'plus') {
+          const v = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          v.setAttribute('x1', '12'); v.setAttribute('y1', '5'); v.setAttribute('x2', '12'); v.setAttribute('y2', '19');
+          svg.appendChild(v);
+        }
+        return svg;
+      }
+
+      function createCartBagSvg() {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '20'); svg.setAttribute('height', '20');
+        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+        const p1 = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p1.setAttribute('d', 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z');
+        const p2 = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p2.setAttribute('d', 'M3 6h18');
+        const p3 = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p3.setAttribute('d', 'M16 10a4 4 0 0 1-8 0');
+        svg.appendChild(p1); svg.appendChild(p2); svg.appendChild(p3);
+        return svg;
+      }
+
+      function createTrashSvg() {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '16'); svg.setAttribute('height', '16');
+        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+        const p1 = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p1.setAttribute('d', 'M3 6h18');
+        const p2 = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p2.setAttribute('d', 'M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6');
+        const p3 = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p3.setAttribute('d', 'M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2');
+        svg.appendChild(p1); svg.appendChild(p2); svg.appendChild(p3);
+        return svg;
+      }
+
+      function loadCartFromStorage() {
+        if (!IS_STORE) return;
+        try {
+          const raw = localStorage.getItem(CART_STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return;
+          parsed.forEach(function (row) {
+            const id = row && (row.id || row.key || (row.item && row.item.id));
+            const nome = row && (row.nome || (row.item && row.item.nome));
+            const preco = Number(row && (row.preco !== undefined ? row.preco : (row.item && row.item.preco)));
+            const qty = Number(row && row.qty);
+            const img = String((row && (row.img || (row.item && row.item.imagem_url))) || '');
+            if (id && nome && Number.isFinite(qty) && qty > 0) {
+              comanda.set(String(id), { id: String(id), nome: String(nome), preco: Number.isFinite(preco) ? preco : 0, qty: qty, img: img });
+            }
+          });
+        } catch (e) {}
+      }
+
+      function saveCartToStorage() {
+        if (!IS_STORE) return;
+        try {
+          if (comanda.size === 0) {
+            localStorage.removeItem(CART_STORAGE_KEY);
+          } else {
+            const arr = [];
+            comanda.forEach(function (entry) {
+              arr.push({
+                key: entry.id,
+                id: entry.id,
+                nome: entry.nome,
+                preco: entry.preco,
+                qty: entry.qty,
+                img: entry.img || '',
+                item: { id: entry.id, nome: entry.nome, preco: entry.preco, imagem_url: entry.img || '', descricao: '', mais_pedido: false, especialidade: false },
+              });
+            });
+            localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(arr));
+          }
+        } catch (e) {}
+      }
+
+      function syncCardCounters() {
+        document.querySelectorAll('.mf-add-wrap').forEach(function (wrap) {
+          const id = wrap.getAttribute('data-id') || '';
+          const nome = wrap.getAttribute('data-nome') || '';
+          const preco = Number(wrap.getAttribute('data-preco') || 0);
+          const cardEl = wrap.closest('.mf-item-card');
+          const img = cardEl ? (cardEl.getAttribute('data-img') || '') : '';
+          const entry = id ? comanda.get(id) : null;
+          const qty = entry ? entry.qty : 0;
+          const renderedQty = Number(wrap.getAttribute('data-rendered-qty') || -1);
+          if (renderedQty === qty) return;
+          wrap.setAttribute('data-rendered-qty', String(qty));
+          wrap.classList.toggle('has-counter', qty > 0);
+          wrap.textContent = '';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mf-add-btn';
+          btn.setAttribute('data-id', id);
+          btn.setAttribute('data-nome', nome);
+          btn.setAttribute('data-preco', String(preco));
+          btn.textContent = CTA_LABEL;
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            const existing = comanda.get(id);
+            if (existing) existing.qty += 1;
+            else comanda.set(id, { id: id, nome: nome, preco: preco, qty: 1, img: img });
+            renderComanda();
+          });
+          wrap.appendChild(btn);
+
+          if (qty > 0) {
+            const box = document.createElement('div');
+            box.className = 'mf-inline-counter';
+            box.addEventListener('click', function (e) { e.stopPropagation(); });
+
+            const minus = document.createElement('button');
+            minus.type = 'button';
+            minus.className = 'mf-counter-btn mf-counter-minus';
+            minus.setAttribute('aria-label', 'Diminuir quantidade de ' + nome);
+            minus.appendChild(createCounterIconSvg('minus'));
+            minus.addEventListener('click', function (e) {
+              e.stopPropagation();
+              const cur = comanda.get(id);
+              if (!cur || cur.qty <= 1) comanda.delete(id);
+              else cur.qty -= 1;
+              renderComanda();
+            });
+
+            const num = document.createElement('span');
+            num.className = 'mf-counter-qty';
+            num.textContent = String(qty);
+
+            const plus = document.createElement('button');
+            plus.type = 'button';
+            plus.className = 'mf-counter-btn mf-counter-plus';
+            plus.setAttribute('aria-label', 'Aumentar quantidade de ' + nome);
+            plus.appendChild(createCounterIconSvg('plus'));
+            plus.addEventListener('click', function (e) {
+              e.stopPropagation();
+              const cur = comanda.get(id);
+              if (cur) cur.qty += 1;
+              else comanda.set(id, { id: id, nome: nome, preco: preco, qty: 1, img: img });
+              renderComanda();
+            });
+
+            box.appendChild(minus);
+            box.appendChild(num);
+            box.appendChild(plus);
+            wrap.appendChild(box);
+          }
+        });
+      }
+
+      function formatBRL(v) { return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      function renderComanda() {
+        let total = 0; let qtyTotal = 0; listEl.textContent = '';
+        if (comanda.size === 0) {
+          const p = document.createElement('p'); p.style.color = 'var(--text-muted)';
+          p.textContent = IS_STORE ? EMPTY_CART_TEXT : 'Sua comanda está vazia. Adicione itens para simular seu pedido.';
+          listEl.appendChild(p);
+        } else {
+          comanda.forEach(function (entry) {
+            total += entry.preco * entry.qty; qtyTotal += entry.qty;
+            if (IS_STORE) {
+              const row = document.createElement('div'); row.className = 'mf-store-cart-row';
+              const thumb = document.createElement('div'); thumb.className = 'mf-cart-thumb';
+              if (entry.img) {
+                const im = document.createElement('img'); im.src = entry.img; im.alt = entry.nome; thumb.appendChild(im);
+              } else {
+                thumb.appendChild(createCartBagSvg());
+              }
+              const info = document.createElement('div'); info.className = 'mf-cart-info';
+              const title = document.createElement('div'); title.className = 'mf-cart-name'; title.textContent = entry.nome;
+              const unit = document.createElement('div'); unit.className = 'mf-cart-unit'; unit.textContent = formatBRL(entry.preco) + ' un.';
+              const sub = document.createElement('div'); sub.className = 'mf-cart-sub'; sub.textContent = 'Subtotal: ' + formatBRL(entry.preco * entry.qty);
+              info.appendChild(title); info.appendChild(unit); info.appendChild(sub);
+              const controls = document.createElement('div'); controls.className = 'mf-cart-controls';
+              const dec = document.createElement('button'); dec.type = 'button'; dec.className = 'mf-cart-qty-btn';
+              dec.setAttribute('aria-label', 'Diminuir quantidade de ' + entry.nome);
+              dec.appendChild(createCounterIconSvg('minus'));
+              dec.onclick = function () { if (entry.qty <= 1) comanda.delete(entry.id); else entry.qty -= 1; renderComanda(); };
+              const q = document.createElement('span'); q.className = 'mf-counter-qty'; q.textContent = String(entry.qty);
+              const inc = document.createElement('button'); inc.type = 'button'; inc.className = 'mf-cart-qty-btn';
+              inc.setAttribute('aria-label', 'Aumentar quantidade de ' + entry.nome);
+              inc.appendChild(createCounterIconSvg('plus'));
+              inc.onclick = function () { entry.qty += 1; renderComanda(); };
+              const rem = document.createElement('button'); rem.type = 'button'; rem.className = 'mf-cart-remove-btn';
+              rem.setAttribute('aria-label', 'Remover ' + entry.nome);
+              rem.appendChild(createTrashSvg());
+              rem.onclick = function () { comanda.delete(entry.id); renderComanda(); };
+              controls.appendChild(dec); controls.appendChild(q); controls.appendChild(inc); controls.appendChild(rem);
+              row.appendChild(thumb); row.appendChild(info); row.appendChild(controls); listEl.appendChild(row);
+            } else {
+              const row = document.createElement('div'); row.className = 'mf-drawer-item';
+              const info = document.createElement('div');
+              const title = document.createElement('div'); title.style.fontWeight = '600'; title.textContent = entry.nome;
+              const sub = document.createElement('div'); sub.style.fontSize = '12.5px'; sub.style.color = 'var(--accent)'; sub.textContent = formatBRL(entry.preco * entry.qty);
+              info.appendChild(title); info.appendChild(sub);
+              const controls = document.createElement('div'); controls.className = 'mf-qty-controls';
+              const dec = document.createElement('button'); dec.className = 'mf-qty-btn'; dec.textContent = '-';
+              dec.onclick = function () { if (entry.qty <= 1) comanda.delete(entry.id); else entry.qty -= 1; renderComanda(); };
+              const q = document.createElement('span'); q.textContent = String(entry.qty);
+              const inc = document.createElement('button'); inc.className = 'mf-qty-btn'; inc.textContent = '+';
+              inc.onclick = function () { entry.qty += 1; renderComanda(); };
+              controls.appendChild(dec); controls.appendChild(q); controls.appendChild(inc);
+              row.appendChild(info); row.appendChild(controls); listEl.appendChild(row);
+            }
+          });
+        }
+        countEl.textContent = String(qtyTotal); totalEl.textContent = formatBRL(total);
+        if (IS_STORE) {
+          document.body.classList.toggle('has-cart', qtyTotal >= 1);
+          if (cartFab) cartFab.classList.toggle('visible', qtyTotal >= 1);
+          if (cartBadge) cartBadge.textContent = String(qtyTotal);
+          if (btnClearComanda) btnClearComanda.style.display = comanda.size > 0 ? '' : 'none';
+          if (btnOpenCheckout) btnOpenCheckout.disabled = comanda.size === 0;
+          saveCartToStorage();
+        }
+        syncCardCounters();
+      }
+      function applyFilters() {
+        const q = (searchInput.value || '').trim().toLowerCase(); let visibleTotal = 0;
+        document.querySelectorAll('.mf-category-section').forEach(function (sec) {
+          let visibleInSec = 0;
+          sec.querySelectorAll('.mf-item-card').forEach(function (card) {
+            const name = (card.getAttribute('data-name') || '').toLowerCase();
+            const desc = (card.getAttribute('data-desc') || '').toLowerCase();
+            const isPop = card.getAttribute('data-popular') === '1';
+            const isSpec = card.getAttribute('data-specialty') === '1';
+            const matchFilter = currentFilter === 'all' || (currentFilter === 'popular' && isPop) || (currentFilter === 'specialty' && isSpec);
+            const matchSearch = !q || name.includes(q) || desc.includes(q);
+            const show = matchFilter && matchSearch;
+            card.style.display = show ? 'flex' : 'none'; if (show) visibleInSec += 1;
+          });
+          sec.style.display = visibleInSec > 0 ? 'block' : 'none'; visibleTotal += visibleInSec;
+        });
+        emptyState.style.display = visibleTotal === 0 ? 'block' : 'none';
+      }
+      document.querySelectorAll('.mf-item-card').forEach(function (card) {
+        card.addEventListener('click', function () { openItemModal(card); });
+      });
+      modalAddBtn.addEventListener('click', function () {
+        if (!currentModalCard) return;
+        const id = currentModalCard.getAttribute('data-id');
+        const nome = currentModalCard.getAttribute('data-name');
+        const preco = Number(currentModalCard.getAttribute('data-preco') || 0);
+        const img = currentModalCard.getAttribute('data-img') || '';
+        const existing = comanda.get(id); if (existing) existing.qty += 1; else comanda.set(id, { id: id, nome: nome, preco: preco, qty: 1, img: img });
+        renderComanda();
+        const prev = modalAddBtn.textContent; modalAddBtn.textContent = 'Adicionado!';
+        setTimeout(function () { modalAddBtn.textContent = prev; }, 700);
+      });
+      if (REVIEWS_ENABLED && modalSubmit) {
+        modalSubmit.addEventListener('click', function () {
+          if (!currentModalCard) return;
+          const id = currentModalCard.getAttribute('data-id');
+          if (localStorage.getItem('reviewed_' + id) === 'true') return;
+          if (selectedStars < 1) {
+            modalStatus.className = 'mf-review-error';
+            modalStatus.textContent = 'Selecione de 1 a 5 estrelas antes de enviar.';
+            return;
+          }
+          const comment = (modalComment.value || '').trim();
+          localStorage.setItem('reviewed_' + id, 'true');
+          localStorage.setItem('review_data_' + id, JSON.stringify({ stars: selectedStars, comment: comment, dateLabel: 'Agora' }));
+          modalSubmit.disabled = true; modalComment.disabled = true;
+          modalStatus.className = 'mf-review-msg'; modalStatus.textContent = 'Você já avaliou este item';
+          renderStarsSelector(true); syncCardRatingUI(currentModalCard); renderModalReviews(currentModalCard);
+        });
+      }
+      document.getElementById('btn-close-item-modal').addEventListener('click', function () { modalBackdrop.classList.remove('open'); });
+      modalBackdrop.addEventListener('click', function (e) { if (e.target === modalBackdrop) modalBackdrop.classList.remove('open'); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          modalBackdrop.classList.remove('open');
+          if (checkoutBackdrop) checkoutBackdrop.classList.remove('open');
+        }
+      });
+      document.querySelectorAll('.mf-filter-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          document.querySelectorAll('.mf-filter-pill').forEach(function (p) { p.classList.remove('active'); });
+          pill.classList.add('active'); currentFilter = pill.getAttribute('data-filter') || 'all'; applyFilters();
+        });
+      });
+      document.getElementById('btn-toggle-search').addEventListener('click', function () { searchBar.classList.toggle('open'); if (searchBar.classList.contains('open')) searchInput.focus(); });
+      searchInput.addEventListener('input', applyFilters);
+      document.getElementById('btn-open-comanda').addEventListener('click', function () { backdrop.classList.add('open'); });
+      document.getElementById('btn-hero-comanda').addEventListener('click', function () { backdrop.classList.add('open'); });
+      if (cartFab) cartFab.addEventListener('click', function () { backdrop.classList.add('open'); });
+      document.getElementById('btn-close-comanda').addEventListener('click', function () { backdrop.classList.remove('open'); });
+      backdrop.addEventListener('click', function (e) { if (e.target === backdrop) backdrop.classList.remove('open'); });
+      if (btnClearComanda) btnClearComanda.addEventListener('click', function () { comanda.clear(); renderComanda(); });
+      if (IS_STORE && btnOpenCheckout && checkoutBackdrop) {
+        btnOpenCheckout.addEventListener('click', function () {
+          if (comanda.size === 0) return;
+          backdrop.classList.remove('open');
+          if (checkoutSummaryList) {
+            checkoutSummaryList.textContent = '';
+            let sumTotal = 0;
+            comanda.forEach(function (entry) {
+              sumTotal += entry.preco * entry.qty;
+              const row = document.createElement('div'); row.className = 'mf-checkout-summary-row';
+              const l = document.createElement('span'); l.textContent = entry.qty + 'x ' + entry.nome;
+              const r = document.createElement('strong'); r.textContent = formatBRL(entry.preco * entry.qty);
+              row.appendChild(l); row.appendChild(r);
+              checkoutSummaryList.appendChild(row);
+            });
+            if (checkoutTotalVal) checkoutTotalVal.textContent = formatBRL(sumTotal);
+          }
+          checkoutBackdrop.classList.add('open');
+        });
+        if (btnCloseCheckout) btnCloseCheckout.addEventListener('click', function () { checkoutBackdrop.classList.remove('open'); });
+        checkoutBackdrop.addEventListener('click', function (e) { if (e.target === checkoutBackdrop) checkoutBackdrop.classList.remove('open'); });
+        if (btnConfirmCheckout) {
+          btnConfirmCheckout.addEventListener('click', function () {
+            let sumTotal = 0;
+            comanda.forEach(function (entry) { sumTotal += entry.preco * entry.qty; });
+            const nomeEl = document.getElementById('checkout-name');
+            const zapEl = document.getElementById('checkout-whatsapp');
+            const endEl = document.getElementById('checkout-address');
+            handleCheckout(Array.from(comanda.values()), sumTotal, {
+              nome: nomeEl ? nomeEl.value : '',
+              whatsapp: zapEl ? zapEl.value : '',
+              endereco: endEl ? endEl.value : '',
+            });
+          });
+        }
+      }
+      document.getElementById('btn-back-top').addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      loadCartFromStorage();
+      renderComanda();
+    })();
+  </script>
+</body>
+</html>
