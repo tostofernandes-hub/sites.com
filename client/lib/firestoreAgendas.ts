@@ -15,7 +15,9 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   limit,
+  orderBy,
   query,
   runTransaction,
   serverTimestamp,
@@ -35,6 +37,7 @@ import {
   canCustomerCancelBooking,
   collectBookingSlotKeys,
   createDefaultWeeklySchedule,
+  formatReviewerShortName,
   getSaoPauloNowParts,
   isIntervalFreeForProfessional,
   makeSlotKey,
@@ -50,6 +53,7 @@ import {
   type AgendaDayDoc,
   type AgendaDoc,
   type AgendaProfessional,
+  type AgendaRatingSummary,
   type AgendaReview,
   type AgendaService,
   type AgendaSpecialDate,
@@ -448,7 +452,7 @@ export async function deleteAgendaInFirestore(slug: string): Promise<void> {
   const path = `agendas/${slug}`;
   try {
     const refs: Array<ReturnType<typeof doc>> = [];
-    for (const sub of ['dias', 'reservas', 'avaliacoes'] as const) {
+    for (const sub of ['dias', 'reservas', 'avaliacoes', 'resumo'] as const) {
       const snap = await getDocs(query(collection(db, 'agendas', slug, sub), limit(500)));
       snap.forEach((d) => refs.push(d.ref));
     }
@@ -1022,27 +1026,156 @@ export async function getAgendaDayWithCache(
   }
 }
 
-export async function listPublicAgendaReviews(slug: string): Promise<AgendaReview[]> {
-  try {
-    const snap = await getDocs(query(collection(db, 'agendas', slug, 'avaliacoes'), limit(30)));
-    return snap.docs
-      .map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          agendaSlug: String(data.agendaSlug || slug),
-          bookingId: String(data.bookingId || d.id),
-          customerUid: String(data.customerUid || ''),
-          customerName: String(data.customerName || 'Cliente'),
-          stars: Number(data.stars) || 5,
-          comment: String(data.comment || ''),
-          createdAtIso: toIsoDate(data.createdAt),
-        };
-      })
-      .sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso));
-  } catch {
-    return [];
+const AGENDA_SUMMARY_CACHE_TTL_MS = 5 * 60 * 1000;
+const agendaSummaryCache = new Map<string, { fetchedAtMs: number; data: AgendaRatingSummary }>();
+
+export function invalidateAgendaSummaryCache(slug?: string): void {
+  if (!slug) {
+    agendaSummaryCache.clear();
+    return;
   }
+  agendaSummaryCache.delete(slug);
+}
+
+function mapAgendaReviewDoc(id: string, data: DocumentData, fallbackSlug: string): AgendaReview {
+  const rawStars = typeof data.nota === 'number' ? data.nota : Number(data.stars);
+  const stars = Number.isFinite(rawStars) ? Math.max(1, Math.min(5, Math.round(rawStars))) : 5;
+  const rawComment = typeof data.comentario === 'string' ? data.comentario : String(data.comment ?? '');
+  return {
+    id,
+    agendaSlug: String(data.agendaSlug || fallbackSlug),
+    bookingId: String(data.bookingId || id),
+    customerUid: String(data.customerUid || ''),
+    customerName: formatReviewerShortName(String(data.customerName || 'Cliente')),
+    stars,
+    comment: rawComment.trim().slice(0, 500),
+    createdAtIso: toIsoDate(data.createdAt),
+  };
+}
+
+export async function getAgendaRatingSummaryCached(
+  slug: string,
+  forceRefresh = false
+): Promise<AgendaRatingSummary> {
+  if (!slug) return { soma: 0, contagem: 0, hasSummaryDoc: false };
+  const cached = agendaSummaryCache.get(slug);
+  if (!forceRefresh && cached && Date.now() - cached.fetchedAtMs < AGENDA_SUMMARY_CACHE_TTL_MS) {
+    return cached.data;
+  }
+  try {
+    const snap = await getDoc(doc(db, 'agendas', slug, 'resumo', 'geral'));
+    const data: AgendaRatingSummary = snap.exists()
+      ? {
+          soma: Math.max(0, Math.round(Number(snap.data()?.soma) || 0)),
+          contagem: Math.max(0, Math.round(Number(snap.data()?.contagem) || 0)),
+          hasSummaryDoc: true,
+        }
+      : { soma: 0, contagem: 0, hasSummaryDoc: false };
+    agendaSummaryCache.set(slug, { fetchedAtMs: Date.now(), data });
+    return data;
+  } catch {
+    return cached?.data ?? { soma: 0, contagem: 0, hasSummaryDoc: false };
+  }
+}
+
+export interface AgendaReviewsPageResult {
+  items: AgendaReview[];
+  lastCursor: QueryDocumentSnapshot<DocumentData> | null;
+  hasMore: boolean;
+}
+
+export async function listPublicAgendaReviewsPage(
+  slug: string,
+  pageSize = 10,
+  cursor: QueryDocumentSnapshot<DocumentData> | null = null
+): Promise<AgendaReviewsPageResult> {
+  if (!slug) return { items: [], lastCursor: null, hasMore: false };
+  const colRef = collection(db, 'agendas', slug, 'avaliacoes');
+  try {
+    const q = query(
+      colRef,
+      orderBy('createdAt', 'desc'),
+      ...(cursor ? [startAfter(cursor)] : []),
+      limit(pageSize + 1)
+    );
+    const snap = await getDocs(q);
+    const hasMore = snap.docs.length > pageSize;
+    const docs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
+    return {
+      items: docs.map((d) => mapAgendaReviewDoc(d.id, d.data(), slug)),
+      lastCursor: docs.length > 0 ? docs[docs.length - 1] : null,
+      hasMore,
+    };
+  } catch {
+    if (cursor) return { items: [], lastCursor: null, hasMore: false };
+    try {
+      const fallbackSnap = await getDocs(query(colRef, limit(50)));
+      const sorted = fallbackSnap.docs
+        .map((d) => mapAgendaReviewDoc(d.id, d.data(), slug))
+        .sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso));
+      return {
+        items: sorted.slice(0, pageSize),
+        lastCursor: null,
+        hasMore: false,
+      };
+    } catch {
+      return { items: [], lastCursor: null, hasMore: false };
+    }
+  }
+}
+
+export async function listPublicAgendaReviews(slug: string): Promise<AgendaReview[]> {
+  const page = await listPublicAgendaReviewsPage(slug, 30, null);
+  return page.items;
+}
+
+export async function listAllAgendaReviewsForOwner(slug: string): Promise<AgendaReview[]> {
+  if (!slug) return [];
+  try {
+    const snap = await getDocs(query(collection(db, 'agendas', slug, 'avaliacoes'), limit(300)));
+    return snap.docs
+      .map((d) => mapAgendaReviewDoc(d.id, d.data(), slug))
+      .sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `agendas/${slug}/avaliacoes`);
+  }
+}
+
+export async function recalculateAgendaRatingSummary(slug: string): Promise<AgendaRatingSummary> {
+  if (!slug) return { soma: 0, contagem: 0, hasSummaryDoc: false };
+  const allReviews = await listAllAgendaReviewsForOwner(slug);
+  const contagem = allReviews.length;
+  const soma = allReviews.reduce((acc, rev) => acc + Math.max(1, Math.min(5, Math.round(rev.stars))), 0);
+
+  const resumoRef = doc(db, 'agendas', slug, 'resumo', 'geral');
+  try {
+    await setDoc(resumoRef, {
+      soma,
+      contagem,
+      lastReviewId: '',
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `agendas/${slug}/resumo/geral`);
+  }
+
+  const next: AgendaRatingSummary = { soma, contagem, hasSummaryDoc: true };
+  agendaSummaryCache.set(slug, { fetchedAtMs: Date.now(), data: next });
+  return next;
+}
+
+export async function deleteAgendaReviewAndRecalculate(
+  slug: string,
+  reviewId: string
+): Promise<AgendaRatingSummary> {
+  const path = `agendas/${slug}/avaliacoes/${reviewId}`;
+  try {
+    await deleteDoc(doc(db, 'agendas', slug, 'avaliacoes', reviewId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+  invalidateAgendaSummaryCache(slug);
+  return recalculateAgendaRatingSummary(slug);
 }
 
 // ============================================================
@@ -1345,35 +1478,66 @@ export async function submitCustomerBookingReview(params: {
 }): Promise<AgendaReview> {
   const reviewRef = doc(db, 'agendas', params.agendaSlug, 'avaliacoes', params.bookingId);
   const reservaRef = doc(db, 'agendas', params.agendaSlug, 'reservas', params.bookingId);
-  const safeStars = Math.max(1, Math.min(5, Math.round(params.stars)));
+  const resumoRef = doc(db, 'agendas', params.agendaSlug, 'resumo', 'geral');
+  const safeNota = Math.max(1, Math.min(5, Math.round(params.stars)));
   const safeComment = params.comment.trim().slice(0, 500);
-  const safeName = params.customerName.trim().slice(0, 120) || 'Cliente';
+  const safeName = formatReviewerShortName(params.customerName);
 
   try {
-    await runTransaction(db, async (tx) => {
-      const revSnap = await tx.get(reviewRef);
-      if (revSnap.exists()) {
-        throw new Error('Você já avaliou este atendimento.');
-      }
-      const resSnap = await tx.get(reservaRef);
-      if (!resSnap.exists() || resSnap.data().status !== 'concluido') {
-        throw new Error('Apenas atendimentos concluídos podem ser avaliados.');
-      }
+    const [revSnap, resSnap, resumoSnap] = await Promise.all([
+      getDoc(reviewRef),
+      getDoc(reservaRef),
+      getDoc(resumoRef),
+    ]);
 
-      tx.set(reviewRef, {
-        agendaSlug: params.agendaSlug,
-        bookingId: params.bookingId,
-        customerUid: params.customerUid,
-        customerName: safeName,
-        stars: safeStars,
-        comment: safeComment,
-        createdAt: serverTimestamp(),
-      });
+    if (revSnap.exists()) {
+      throw new Error('Você já avaliou este atendimento.');
+    }
+    if (!resSnap.exists() || resSnap.data().status !== 'concluido') {
+      throw new Error('Apenas atendimentos concluídos podem ser avaliados.');
+    }
 
-      tx.update(reservaRef, {
-        reviewed: true,
-        updatedAt: serverTimestamp(),
+    const batch = writeBatch(db);
+    batch.set(reviewRef, {
+      agendaSlug: params.agendaSlug,
+      bookingId: params.bookingId,
+      customerUid: params.customerUid,
+      customerName: safeName,
+      nota: safeNota,
+      comentario: safeComment,
+      createdAt: serverTimestamp(),
+    });
+
+    batch.update(reservaRef, {
+      reviewed: true,
+      updatedAt: serverTimestamp(),
+    });
+
+    if (!resumoSnap.exists()) {
+      batch.set(resumoRef, {
+        soma: safeNota,
+        contagem: 1,
+        lastReviewId: params.bookingId,
       });
+    } else {
+      batch.update(resumoRef, {
+        soma: increment(safeNota),
+        contagem: increment(1),
+        lastReviewId: params.bookingId,
+      });
+    }
+
+    await batch.commit();
+
+    const prevCached = agendaSummaryCache.get(params.agendaSlug)?.data;
+    agendaSummaryCache.set(params.agendaSlug, {
+      fetchedAtMs: Date.now(),
+      data: {
+        soma: (prevCached?.soma ?? (resumoSnap.exists() ? Number(resumoSnap.data()?.soma) || 0 : 0)) + safeNota,
+        contagem:
+          (prevCached?.contagem ?? (resumoSnap.exists() ? Number(resumoSnap.data()?.contagem) || 0 : 0)) + 1,
+        hasSummaryDoc: true,
+      },
     });
 
     return {
@@ -1382,7 +1546,7 @@ export async function submitCustomerBookingReview(params: {
       bookingId: params.bookingId,
       customerUid: params.customerUid,
       customerName: safeName,
-      stars: safeStars,
+      stars: safeNota,
       comment: safeComment,
       createdAtIso: new Date().toISOString(),
     };

@@ -29,7 +29,8 @@ import {
   User as UserIcon,
   X,
 } from 'lucide-react';
-import { AgendaCornerDoodles, AgendaThemeIcon } from '../../shared/agendamentoIcons.tsx';
+import { type DocumentData, type QueryDocumentSnapshot } from 'firebase/firestore';
+import { AgendaCardDoodles, AgendaCornerDoodles, AgendaThemeIcon } from '../../shared/agendamentoIcons.tsx';
 import {
   WEEKDAY_NAMES_PT,
   addDaysToDateStr,
@@ -39,10 +40,12 @@ import {
   buildWhatsAppLink,
   canCustomerCancelBooking,
   computeAvailableSlotsForDay,
+  formatAgendaRatingLabel,
   formatCurrencyBrl,
   formatDateBrShort,
   formatHourShortPt,
   formatPhoneBrMask,
+  formatReviewerShortName,
   getAgendaLiveStatus,
   getAgendaVisualModel,
   getBusinessTypeConfig,
@@ -55,6 +58,7 @@ import {
   type AgendaBooking,
   type AgendaDayDoc,
   type AgendaDoc,
+  type AgendaRatingSummary,
   type AgendaReview,
   type AvailableSlotOption,
   type BookingStatus,
@@ -83,10 +87,11 @@ import {
   createCustomerBookingTransaction,
   deleteCustomerAccountAndAnonymize,
   getAgendaDayWithCache,
+  getAgendaRatingSummaryCached,
   getCustomerProfile,
   getPublicAgendaBySlug,
   listCustomerBookingsForAgenda,
-  listPublicAgendaReviews,
+  listPublicAgendaReviewsPage,
   saveCustomerProfile,
   submitCustomerBookingReview,
 } from '../lib/firestoreAgendas.ts';
@@ -156,6 +161,14 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
 
   const [agenda, setAgenda] = useState<AgendaDoc | null>(exampleAgenda || null);
   const [reviews, setReviews] = useState<AgendaReview[]>(isExample ? EXAMPLE_AGENDA_REVIEWS : []);
+  const [ratingSummary, setRatingSummary] = useState<AgendaRatingSummary>({
+    soma: 0,
+    contagem: 0,
+    hasSummaryDoc: false,
+  });
+  const [reviewsCursor, setReviewsCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [reviewsHasMore, setReviewsHasMore] = useState(false);
+  const [loadingMoreReviews, setLoadingMoreReviews] = useState(false);
   const [loading, setLoading] = useState(!isExample);
   const [notFound, setNotFound] = useState(false);
   const exampleDaysRef = useRef<Record<string, AgendaDayDoc>>({});
@@ -199,9 +212,14 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
   const [bookingFlowOpen, setBookingFlowOpen] = useState(false);
   const [bookingStep, setBookingStep] = useState<number>(0);
   const [slideDirection, setSlideDirection] = useState<'next' | 'prev'>('next');
+  const [pendingFlowStep, setPendingFlowStep] = useState<number | null>(null);
   const bookingFlowOpenRef = useRef(false);
   const historyDepthRef = useRef(0);
   const suppressPopRef = useRef(false);
+
+  // Conta fictícia apenas em memória no modo exemplo
+  const [exampleSignedIn, setExampleSignedIn] = useState(false);
+  const [exampleUserEmail, setExampleUserEmail] = useState('');
 
   // Conta do cliente (/usuarios/{uid}) + reservas
   const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
@@ -232,8 +250,14 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
   const [appointmentsError, setAppointmentsError] = useState<string | null>(null);
   const [appointmentsMsg, setAppointmentsMsg] = useState<string | null>(null);
   const [reviewOpenId, setReviewOpenId] = useState<string | null>(null);
-  const [reviewStars, setReviewStars] = useState(5);
+  const [reviewStars, setReviewStars] = useState(0);
   const [reviewComment, setReviewComment] = useState('');
+  const [publicReviewBookingId, setPublicReviewBookingId] = useState('');
+  const [publicReviewStars, setPublicReviewStars] = useState(0);
+  const [publicReviewComment, setPublicReviewComment] = useState('');
+  const [publicReviewBusy, setPublicReviewBusy] = useState(false);
+  const [publicReviewError, setPublicReviewError] = useState<string | null>(null);
+  const [publicReviewMsg, setPublicReviewMsg] = useState<string | null>(null);
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
 
@@ -246,11 +270,22 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
       setReviews(
         EXAMPLE_AGENDA_REVIEWS.map((r) => ({ ...r, agendaSlug: exampleAgenda.slug }))
       );
+      setRatingSummary({ soma: 0, contagem: 0, hasSummaryDoc: false });
+      setReviewsCursor(null);
+      setReviewsHasMore(false);
+      setPublicReviewBookingId('');
+      setPublicReviewStars(0);
+      setPublicReviewComment('');
+      setPublicReviewError(null);
+      setPublicReviewMsg(null);
       setCustomerBookings([]);
       setConfirmedBooking(null);
       setSelectedSlot(null);
       setBookingError(null);
       setDayDoc(null);
+      setExampleSignedIn(false);
+      setExampleUserEmail('');
+      setPendingFlowStep(null);
       setSelectedProfId('any');
       const initialDate = findFirstAvailableDate(exampleAgenda, 'any');
       setSelectedDate(initialDate);
@@ -290,8 +325,21 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
       }
 
       if (data.reviewsEnabled) {
-        const revList = await listPublicAgendaReviews(data.slug);
-        if (!cancelled) setReviews(revList);
+        const [summaryDoc, page] = await Promise.all([
+          getAgendaRatingSummaryCached(data.slug),
+          listPublicAgendaReviewsPage(data.slug, 10, null),
+        ]);
+        if (!cancelled) {
+          setRatingSummary(summaryDoc);
+          setReviews(page.items);
+          setReviewsCursor(page.lastCursor);
+          setReviewsHasMore(page.hasMore);
+        }
+      } else {
+        setRatingSummary({ soma: 0, contagem: 0, hasSummaryDoc: false });
+        setReviews([]);
+        setReviewsCursor(null);
+        setReviewsHasMore(false);
       }
       setLoading(false);
     }
@@ -370,6 +418,11 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
   }, [agenda, firebaseUser, isExample]);
 
   useEffect(() => {
+    if (isExample || !agenda || !firebaseUser || !isEmailVerified) return;
+    void loadCustomerBookings();
+  }, [isExample, agenda, firebaseUser, isEmailVerified, loadCustomerBookings]);
+
+  useEffect(() => {
     if (!isExample && modalMode === 'appointments' && firebaseUser) {
       void loadCustomerBookings();
     }
@@ -398,6 +451,35 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
     () => selectedServices.reduce((acc, s) => acc + s.preco, 0),
     [selectedServices]
   );
+
+  // Profissional que o cliente mais escolheu (reservas confirmadas ou concluídas)
+  const favoriteProfId = useMemo(() => {
+    if (!agenda || customerBookings.length === 0) return null;
+    const validProfIds = new Set(agenda.profissionais.map((p) => p.id));
+    const counts = new Map<string, number>();
+    let bestId: string | null = null;
+    let bestCount = 0;
+    for (const b of customerBookings) {
+      if (b.status !== 'confirmado' && b.status !== 'concluido') continue;
+      if (!validProfIds.has(b.profissionalId)) continue;
+      const nextCount = (counts.get(b.profissionalId) || 0) + 1;
+      counts.set(b.profissionalId, nextCount);
+      if (nextCount > bestCount) {
+        bestCount = nextCount;
+        bestId = b.profissionalId;
+      }
+    }
+    return bestCount >= 1 ? bestId : null;
+  }, [agenda, customerBookings]);
+
+  // Último agendamento repetível (prioriza o mais recente com serviços ativos)
+  const lastRepeatableBooking = useMemo(() => {
+    if (customerBookings.length === 0) return null;
+    const withActiveSrv = customerBookings.find((b) =>
+      b.servicos.some((s) => activeServices.some((as) => as.id === s.id))
+    );
+    return withActiveSrv || null;
+  }, [customerBookings, activeServices]);
 
   const availableSlots = useMemo(() => {
     if (!agenda || selectedServices.length === 0) return [];
@@ -460,24 +542,53 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
     }
   }, []);
 
+  const openBookingFlowNow = useCallback((startStep = 0) => {
+    setBookingError(null);
+    setConfirmedBooking(null);
+    setSlideDirection('next');
+    setBookingStep(startStep);
+    if (!bookingFlowOpenRef.current) {
+      try {
+        window.history.pushState({ agFlowStep: startStep }, '');
+        historyDepthRef.current = 1;
+      } catch {
+        historyDepthRef.current = 0;
+      }
+      setBookingFlowOpen(true);
+    }
+  }, []);
+
   const openBookingFlow = useCallback(
     (startStep = 0) => {
       trackerRef.current?.trackAgendarClick();
-      setBookingError(null);
-      setConfirmedBooking(null);
-      setSlideDirection('next');
-      setBookingStep(startStep);
-      if (!bookingFlowOpenRef.current) {
-        try {
-          window.history.pushState({ agFlowStep: startStep }, '');
-          historyDepthRef.current = 1;
-        } catch {
-          historyDepthRef.current = 0;
+      if (isExample) {
+        if (!exampleSignedIn) {
+          setAuthError(null);
+          setAuthFeedback(null);
+          setPendingFlowStep(startStep);
+          setModalMode('login');
+          return;
         }
-        setBookingFlowOpen(true);
+        openBookingFlowNow(startStep);
+        return;
       }
+      if (!firebaseUser) {
+        setAuthError(null);
+        setAuthFeedback(null);
+        setPendingFlowStep(startStep);
+        setModalMode('login');
+        return;
+      }
+      if (!isEmailVerified) {
+        setAuthError(null);
+        setAuthFeedback(null);
+        setPendingFlowStep(startStep);
+        setModalMode('verify');
+        return;
+      }
+      openBookingFlowNow(startStep);
     },
-    []
+    [isExample, exampleSignedIn, firebaseUser, isEmailVerified, openBookingFlowNow]
   );
 
   const advanceToStep = useCallback((nextStep: number) => {
@@ -491,6 +602,31 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
       // ignora em navegadores restritivos
     }
   }, []);
+
+  const handleRepeatLastBooking = useCallback(() => {
+    if (!agenda || !lastRepeatableBooking) return;
+    const serviceIds = lastRepeatableBooking.servicos
+      .map((s) => s.id)
+      .filter((id) => activeServices.some((as) => as.id === id));
+    if (serviceIds.length === 0) {
+      setAppointmentsError('Os serviços desse agendamento não estão mais disponíveis.');
+      return;
+    }
+    const profStillExists = agenda.profissionais.some(
+      (p) => p.id === lastRepeatableBooking.profissionalId
+    );
+    const nextProfId = profStillExists ? lastRepeatableBooking.profissionalId : 'any';
+    setSelectedServiceIds(serviceIds);
+    setSelectedProfId(nextProfId);
+    const nextDate = findFirstAvailableDate(agenda, nextProfId);
+    setSelectedDate(nextDate);
+    const [ny, nm] = nextDate.split('-').map(Number);
+    setCalendarMonth({ year: ny, month: (nm || 1) - 1 });
+    setSelectedSlot(null);
+    setConfirmedBooking(null);
+    setModalMode('closed');
+    openBookingFlow(1);
+  }, [agenda, lastRepeatableBooking, activeServices, openBookingFlow]);
 
   const handleFlowBack = useCallback(() => {
     if (confirmedBooking || bookingStep <= 0) {
@@ -546,13 +682,25 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [bookingFlowOpen, modalMode, closeBookingFlow]);
 
+  function closeAuthModal() {
+    setModalMode('closed');
+    setPendingFlowStep(null);
+  }
+
   function handleOpenAuthModal(preferredMode?: ModalMode) {
     setAuthError(null);
     setAuthFeedback(null);
     setAppointmentsError(null);
     setAppointmentsMsg(null);
+    if (preferredMode !== 'login' && preferredMode !== 'register' && preferredMode !== 'verify') {
+      setPendingFlowStep(null);
+    }
     if (isExample) {
-      setModalMode('appointments');
+      if (preferredMode) {
+        setModalMode(preferredMode === 'verify' ? 'login' : preferredMode);
+      } else {
+        setModalMode(exampleSignedIn ? 'appointments' : 'login');
+      }
       return;
     }
     if (preferredMode) {
@@ -570,6 +718,30 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
     e.preventDefault();
     setAuthError(null);
     setAuthFeedback(null);
+
+    if (isExample) {
+      const fakeEmail = authEmail.trim() || 'exemplo@sites.com';
+      setExampleSignedIn(true);
+      setExampleUserEmail(fakeEmail);
+      if (!quickNome.trim()) {
+        const namePart = fakeEmail.split('@')[0]?.replace(/[._-]+/g, ' ').trim();
+        setQuickNome(
+          namePart ? namePart.charAt(0).toUpperCase() + namePart.slice(1) : 'Visitante Exemplo'
+        );
+      }
+      const nextStep = pendingFlowStep;
+      setPendingFlowStep(null);
+      if (nextStep !== null) {
+        setModalMode('closed');
+        openBookingFlowNow(nextStep);
+      } else if (selectedSlot && bookingFlowOpenRef.current) {
+        setModalMode('closed');
+      } else {
+        setModalMode('appointments');
+      }
+      return;
+    }
+
     setAuthBusy(true);
     try {
       const user = await signInWithEmail(authEmail, authPassword);
@@ -580,7 +752,12 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
       await refreshVerification();
       const prof = await getCustomerProfile(user.uid);
       setCustomerProfile(prof);
-      if (selectedSlot) {
+      const nextStep = pendingFlowStep;
+      setPendingFlowStep(null);
+      if (nextStep !== null) {
+        setModalMode('closed');
+        openBookingFlowNow(nextStep);
+      } else if (selectedSlot && bookingFlowOpenRef.current) {
         setModalMode('closed');
       } else {
         setModalMode('appointments');
@@ -596,6 +773,24 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
     e.preventDefault();
     setAuthError(null);
     setAuthFeedback(null);
+
+    if (isExample) {
+      const fakeEmail = authEmail.trim() || 'exemplo@sites.com';
+      const fakeName = regNome.trim() || 'Visitante Exemplo';
+      setExampleSignedIn(true);
+      setExampleUserEmail(fakeEmail);
+      setQuickNome(fakeName);
+      if (regWhatsapp.trim()) setQuickWhatsapp(regWhatsapp.trim());
+      const nextStep = pendingFlowStep;
+      setPendingFlowStep(null);
+      if (nextStep !== null) {
+        setModalMode('closed');
+        openBookingFlowNow(nextStep);
+      } else {
+        setModalMode('appointments');
+      }
+      return;
+    }
 
     if (!regNome.trim()) {
       setAuthError('Informe seu nome completo.');
@@ -643,6 +838,10 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
     e.preventDefault();
     setAuthError(null);
     setAuthFeedback(null);
+    if (isExample) {
+      setAuthFeedback('Modo exemplo: nenhum e-mail foi enviado.');
+      return;
+    }
     if (!authEmail.trim()) {
       setAuthError('Informe seu e-mail.');
       return;
@@ -680,7 +879,12 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
       const updated = await reloadCurrentUser(firebaseUser);
       await refreshVerification();
       if (updated.emailVerified) {
-        if (selectedSlot) {
+        const nextStep = pendingFlowStep;
+        setPendingFlowStep(null);
+        if (nextStep !== null) {
+          setModalMode('closed');
+          openBookingFlowNow(nextStep);
+        } else if (selectedSlot && bookingFlowOpenRef.current) {
           setModalMode('closed');
         } else {
           setModalMode('appointments');
@@ -714,6 +918,11 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
       return;
     }
     if (isExample) {
+      if (!exampleSignedIn) {
+        setPendingFlowStep(4);
+        setModalMode('login');
+        return;
+      }
       const { primaryKey, allKeys } = buildCoveredSlotKeys(
         selectedSlot.hora,
         selectedSlot.assignedProfId,
@@ -727,7 +936,7 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
         customerUid: 'example-guest',
         nome: quickNome.trim() || 'Visitante Exemplo',
         whatsapp: quickWhatsapp.trim() || '(11) 90000-0000',
-        email: 'exemplo@sites.com',
+        email: exampleUserEmail || 'exemplo@sites.com',
         servicos: selectedServices.map((s) => ({
           id: s.id,
           nome: s.nome,
@@ -890,53 +1099,126 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
     }
   }
 
-  async function handleSendReview(booking: AgendaBooking) {
+  async function handleLoadMoreReviews() {
+    if (!agenda || isExample || !reviewsHasMore || loadingMoreReviews) return;
+    setLoadingMoreReviews(true);
+    try {
+      const page = await listPublicAgendaReviewsPage(agenda.slug, 10, reviewsCursor);
+      setReviews((prev) => {
+        const seen = new Set(prev.map((r) => r.id));
+        return [...prev, ...page.items.filter((r) => !seen.has(r.id))];
+      });
+      setReviewsCursor(page.lastCursor);
+      setReviewsHasMore(page.hasMore);
+    } finally {
+      setLoadingMoreReviews(false);
+    }
+  }
+
+  async function handleSendReview(
+    booking: AgendaBooking,
+    overrides?: { stars: number; comment: string; source: 'modal' | 'public' }
+  ) {
     if (!agenda) return;
+    const source = overrides?.source ?? 'modal';
+    const chosenStars = overrides?.stars ?? reviewStars;
+    const chosenComment = (overrides?.comment ?? reviewComment).trim().slice(0, 500);
+
+    if (chosenStars < 1 || chosenStars > 5) {
+      const msg = 'Escolha de 1 a 5 estrelas para enviar sua avaliação.';
+      if (source === 'public') setPublicReviewError(msg);
+      else setAppointmentsError(msg);
+      return;
+    }
+
     if (isExample) {
       const fakeRev: AgendaReview = {
         id: `ex-rev-${Date.now().toString(36)}`,
         agendaSlug: agenda.slug,
         bookingId: booking.id,
         customerUid: 'example-guest',
-        customerName: booking.nome || 'Visitante Exemplo',
-        stars: reviewStars,
-        comment: reviewComment.trim(),
+        customerName: formatReviewerShortName(booking.nome || 'Visitante Exemplo'),
+        stars: chosenStars,
+        comment: chosenComment,
         createdAtIso: new Date().toISOString(),
       };
       setReviews((prev) => [fakeRev, ...prev]);
-      setCustomerBookings((prev) =>
-        prev.map((b) => (b.id === booking.id ? { ...b, reviewed: true } : b))
-      );
-      setReviewOpenId(null);
-      setReviewComment('');
-      setReviewStars(5);
-      setAppointmentsMsg('Avaliação de exemplo adicionada (nada foi salvo).');
+      setRatingSummary((prev) => ({
+        soma: prev.soma + chosenStars,
+        contagem: prev.contagem + 1,
+        hasSummaryDoc: false,
+      }));
+      if (booking.id !== 'example-public-review') {
+        setCustomerBookings((prev) =>
+          prev.map((b) => (b.id === booking.id ? { ...b, reviewed: true } : b))
+        );
+      }
+      if (source === 'public') {
+        setPublicReviewStars(0);
+        setPublicReviewComment('');
+        setPublicReviewError(null);
+        setPublicReviewMsg('Avaliação de exemplo (não é salva).');
+      } else {
+        setReviewOpenId(null);
+        setReviewComment('');
+        setReviewStars(0);
+        setAppointmentsMsg('Avaliação de exemplo (não é salva).');
+      }
       return;
     }
-    if (!firebaseUser) return;
-    setActionBusyId(booking.id);
-    setAppointmentsError(null);
+
+    if (!firebaseUser || !isEmailVerified) {
+      const msg = 'Entre com um e-mail verificado para avaliar seu atendimento.';
+      if (source === 'public') setPublicReviewError(msg);
+      else setAppointmentsError(msg);
+      return;
+    }
+
+    if (source === 'public') {
+      setPublicReviewBusy(true);
+      setPublicReviewError(null);
+      setPublicReviewMsg(null);
+    } else {
+      setActionBusyId(booking.id);
+      setAppointmentsError(null);
+    }
+
     try {
       const createdReview = await submitCustomerBookingReview({
         agendaSlug: agenda.slug,
         bookingId: booking.id,
         customerUid: firebaseUser.uid,
         customerName: customerProfile?.nome || booking.nome || 'Cliente',
-        stars: reviewStars,
-        comment: reviewComment,
+        stars: chosenStars,
+        comment: chosenComment,
       });
-      setReviews((prev) => [createdReview, ...prev]);
+      setReviews((prev) => [createdReview, ...prev.filter((r) => r.id !== createdReview.id)]);
+      setRatingSummary((prev) => ({
+        soma: prev.soma + chosenStars,
+        contagem: prev.contagem + 1,
+        hasSummaryDoc: true,
+      }));
       setCustomerBookings((prev) =>
         prev.map((b) => (b.id === booking.id ? { ...b, reviewed: true } : b))
       );
-      setReviewOpenId(null);
-      setReviewComment('');
-      setReviewStars(5);
-      setAppointmentsMsg('Avaliação publicada. Obrigado pelo seu feedback!');
+      if (source === 'public') {
+        setPublicReviewBookingId('');
+        setPublicReviewStars(0);
+        setPublicReviewComment('');
+        setPublicReviewMsg('Avaliação publicada. Obrigado pelo seu feedback!');
+      } else {
+        setReviewOpenId(null);
+        setReviewComment('');
+        setReviewStars(0);
+        setAppointmentsMsg('Avaliação publicada. Obrigado pelo seu feedback!');
+      }
     } catch (err) {
-      setAppointmentsError(err instanceof Error ? err.message : 'Erro ao publicar avaliação.');
+      const msg = err instanceof Error ? err.message : 'Erro ao publicar avaliação.';
+      if (source === 'public') setPublicReviewError(msg);
+      else setAppointmentsError(msg);
     } finally {
-      setActionBusyId(null);
+      if (source === 'public') setPublicReviewBusy(false);
+      else setActionBusyId(null);
     }
   }
 
@@ -1015,6 +1297,10 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
   const instagramLink = agenda.instagram ? buildInstagramLink(agenda.instagram) : '';
   const sobreText = (agenda.sobre || '').trim();
   const profStepLabel = agenda.businessType === 'barbearia' ? 'Barbeiro' : 'Profissional';
+  const favoriteProfLabel =
+    agenda.businessType === 'barbearia'
+      ? 'Seu barbeiro de sempre'
+      : 'Seu profissional de sempre';
   const flowStepTitles = ['Serviço', 'Dia', profStepLabel, 'Horário', 'Confirmar'];
   const currentStepTitle = confirmedBooking ? 'Confirmado' : flowStepTitles[bookingStep] || 'Agendar';
   const selectedProfLabel =
@@ -1146,9 +1432,11 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
               <UserIcon className="w-4 h-4" />
               <span>
                 {isExample
-                  ? customerBookings.length > 0
-                    ? `Meus agendamentos (${customerBookings.length})`
-                    : 'Meus agendamentos'
+                  ? exampleSignedIn
+                    ? customerBookings.length > 0
+                      ? `Meus agendamentos (${customerBookings.length})`
+                      : 'Meus agendamentos'
+                    : 'Entrar'
                   : firebaseUser
                     ? 'Meus agendamentos'
                     : 'Entrar'}
@@ -1201,6 +1489,26 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                 <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: safeMuted }}>
                   {businessCfg.label}
                 </span>
+                {agenda.reviewsEnabled && (() => {
+                  const heroRating = formatAgendaRatingLabel(ratingSummary);
+                  return (
+                    <span
+                      style={{
+                        backgroundColor: hexToRgba(rawCard, 0.92),
+                        border: `1px solid ${hairlineBorder}`,
+                        color: safeText,
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
+                    >
+                      <Star
+                        className="w-3.5 h-3.5"
+                        style={{ color: safeAccentText }}
+                        fill={heroRating.hasRatings ? 'currentColor' : 'none'}
+                      />
+                      <span>{heroRating.label}</span>
+                    </span>
+                  );
+                })()}
               </div>
 
               <h1
@@ -1214,23 +1522,31 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                 Escolha o serviço, o dia e a hora. Depois é só chegar.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                {agenda.endereco && (
-                  <a
-                    href={mapsLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      border: `1px solid ${hairlineBorder}`,
-                      backgroundColor: rawCard,
-                      color: safeText,
-                    }}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold min-h-[44px]"
-                  >
-                    <MapPin className="w-4 h-4" style={{ color: safeAccentText }} />
-                    <span>Como chegar</span>
-                  </a>
-                )}
+              <div
+                className={`grid ${agenda.whatsapp ? 'grid-cols-2' : 'grid-cols-1'} gap-3 w-full pt-1`}
+              >
+                <button
+                  type="button"
+                  onClick={() => openBookingFlow(0)}
+                  style={{
+                    backgroundColor: rawAccent,
+                    color: onAccentColor,
+                  }}
+                  className={`w-full h-[96px] px-2 text-[24px] leading-none font-bold flex flex-col items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-opacity hover:opacity-90 ${
+                    isBarbearia
+                      ? 'rounded-[2px]'
+                      : isNeutro
+                        ? 'rounded-full'
+                        : isClinica
+                          ? 'rounded-[6px]'
+                          : isAtelier
+                            ? 'rounded-none'
+                            : 'rounded-xl'
+                  }`}
+                >
+                  <CalendarIcon className="w-8 h-8 shrink-0" />
+                  <span>Agendar</span>
+                </button>
 
                 {agenda.whatsapp && (
                   <a
@@ -1239,13 +1555,23 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                     rel="noreferrer"
                     onClick={() => trackerRef.current?.trackWhatsAppClick()}
                     style={{
-                      border: `1px solid ${hairlineBorder}`,
-                      backgroundColor: rawCard,
-                      color: safeText,
+                      border: `2px solid ${rawAccent}`,
+                      backgroundColor: 'transparent',
+                      color: safeAccentText,
                     }}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold min-h-[44px]"
+                    className={`w-full h-[96px] px-2 text-[24px] leading-none font-bold flex flex-col items-center justify-center gap-1.5 whitespace-nowrap transition-opacity hover:opacity-85 ${
+                      isBarbearia
+                        ? 'rounded-[2px]'
+                        : isNeutro
+                          ? 'rounded-full'
+                          : isClinica
+                            ? 'rounded-[6px]'
+                            : isAtelier
+                              ? 'rounded-none'
+                              : 'rounded-xl'
+                    }`}
                   >
-                    <MessageCircle className="w-4 h-4" style={{ color: safeAccentText }} />
+                    <MessageCircle className="w-8 h-8 shrink-0" />
                     <span>WhatsApp</span>
                   </a>
                 )}
@@ -1441,20 +1767,27 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                   .slice(0, 2)
                   .map((part) => part[0]?.toUpperCase() || '')
                   .join('') || prof.nome.slice(0, 2).toUpperCase();
+                const isFavorite = favoriteProfId === prof.id;
                 return (
                   <article
                     key={prof.id}
                     style={{
                       backgroundColor: rawCard,
-                      border: `1px solid ${hairlineBorder}`,
+                      border: `1px solid ${isFavorite ? rawAccent : hairlineBorder}`,
                     }}
-                    className={`p-4 flex items-center gap-3.5 ${cardSurfaceClasses}`}
+                    className={`relative overflow-visible p-4 flex items-center gap-3.5 ${cardSurfaceClasses}`}
                   >
+                    <AgendaCardDoodles
+                      idKey={`team-${agenda.slug}-${prof.id}`}
+                      visualModel={agenda.visualModel}
+                      text={`${prof.nome} ${prof.especialidade || ''}`}
+                      accentHex={rawAccent}
+                    />
                     {prof.fotoUrl ? (
                       <img
                         src={prof.fotoUrl}
                         alt={prof.nome}
-                        className="w-14 h-14 rounded-full object-cover shrink-0"
+                        className="relative z-10 w-14 h-14 rounded-full object-cover shrink-0"
                       />
                     ) : (
                       <div
@@ -1462,12 +1795,12 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                           backgroundColor: hexToRgba(rawAccent, isLight ? 0.14 : 0.2),
                           color: safeAccentText,
                         }}
-                        className="w-14 h-14 rounded-full text-base font-bold flex items-center justify-center shrink-0"
+                        className="relative z-10 w-14 h-14 rounded-full text-base font-bold flex items-center justify-center shrink-0"
                       >
                         {initials}
                       </div>
                     )}
-                    <div className="min-w-0">
+                    <div className="relative z-10 min-w-0 space-y-1">
                       <div className="text-base font-bold truncate" style={{ color: safeText }}>
                         {prof.nome}
                       </div>
@@ -1475,6 +1808,19 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                         <div className="text-sm truncate" style={{ color: safeMuted }}>
                           {prof.especialidade}
                         </div>
+                      )}
+                      {isFavorite && (
+                        <span
+                          style={{
+                            backgroundColor: hexToRgba(rawAccent, isLight ? 0.14 : 0.22),
+                            color: safeAccentText,
+                            border: `1px solid ${hexToRgba(rawAccent, 0.38)}`,
+                          }}
+                          className="inline-flex items-center gap-1 h-[22px] px-2 rounded-md text-[11px] font-semibold leading-none whitespace-nowrap"
+                        >
+                          <Star className="w-3 h-3 fill-current shrink-0" />
+                          <span>{favoriteProfLabel}</span>
+                        </span>
                       )}
                     </div>
                   </article>
@@ -1532,44 +1878,270 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
           </section>
         )}
 
-        {/* AVALIAÇÕES REAIS */}
-        {agenda.reviewsEnabled && reviews.length > 0 && (
-          <section className="space-y-4 pt-2">
-            <h2 style={{ fontFamily: modelCfg.headingFont }} className="text-2xl font-bold">
-              Avaliações de clientes
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {reviews.map((rev) => (
-                <article
-                  key={rev.id}
+        {/* AVALIAÇÕES */}
+        {agenda.reviewsEnabled && (() => {
+          const sectionRating = formatAgendaRatingLabel(ratingSummary);
+          const eligibleBookings = customerBookings.filter(
+            (b) => b.status === 'concluido' && !b.reviewed
+          );
+          const canReviewReal = Boolean(firebaseUser && isEmailVerified && eligibleBookings.length > 0);
+          const selectedEligible =
+            eligibleBookings.find((b) => b.id === publicReviewBookingId) || eligibleBookings[0];
+
+          return (
+            <section className="space-y-4 pt-2" id="avaliacoes">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 style={{ fontFamily: modelCfg.headingFont }} className="text-2xl font-bold">
+                  Avaliações
+                </h2>
+                <div
+                  style={{
+                    backgroundColor: rawCard,
+                    border: `1px solid ${hairlineBorder}`,
+                    color: safeText,
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold"
+                >
+                  <Star
+                    className="w-4 h-4"
+                    style={{ color: safeAccentText }}
+                    fill={sectionRating.hasRatings ? 'currentColor' : 'none'}
+                  />
+                  <span>{sectionRating.label}</span>
+                </div>
+              </div>
+
+              {isExample || canReviewReal ? (
+                <div
                   style={{
                     backgroundColor: rawCard,
                     border: `1px solid ${hairlineBorder}`,
                   }}
-                  className={`p-4 space-y-2 ${cardSurfaceClasses}`}
+                  className={`p-4 sm:p-5 space-y-3 ${cardSurfaceClasses}`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold">{rev.customerName}</span>
-                    <div className="flex items-center gap-0.5" style={{ color: safeAccentText }}>
-                      {[1, 2, 3, 4, 5].map((n) => (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold">
+                      {isExample ? 'Avalie este atendimento (exemplo)' : 'Avalie seu atendimento'}
+                    </h3>
+                    {isExample && (
+                      <span className="text-xs font-medium" style={{ color: safeMuted }}>
+                        Simulação local — não é salva
+                      </span>
+                    )}
+                  </div>
+
+                  {!isExample && eligibleBookings.length > 1 && (
+                    <label className="block space-y-1 text-xs font-semibold">
+                      <span style={{ color: safeMuted }}>Escolha o atendimento concluído</span>
+                      <select
+                        value={selectedEligible?.id || ''}
+                        onChange={(e) => setPublicReviewBookingId(e.target.value)}
+                        style={{
+                          backgroundColor: rawBg,
+                          border: `1px solid ${hairlineBorder}`,
+                          color: safeText,
+                        }}
+                        className="w-full rounded-lg px-3 py-2 text-sm font-normal"
+                      >
+                        {eligibleBookings.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {formatDateBrShort(b.dataStr)} às {b.horaInicio} · {b.profissionalNome}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+
+                  <div className="flex items-center gap-1" role="radiogroup" aria-label="Nota de 1 a 5 estrelas">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        aria-label={`${n} ${n === 1 ? 'estrela' : 'estrelas'}`}
+                        onClick={() => {
+                          setPublicReviewStars(n);
+                          setPublicReviewError(null);
+                        }}
+                        style={{ color: safeAccentText }}
+                        className="p-1.5 cursor-pointer hover:scale-110 transition-transform"
+                      >
                         <Star
-                          key={n}
-                          className="w-3.5 h-3.5"
-                          fill={n <= rev.stars ? 'currentColor' : 'none'}
+                          className="w-6 h-6"
+                          fill={n <= publicReviewStars ? 'currentColor' : 'none'}
                         />
-                      ))}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="space-y-1">
+                    <textarea
+                      rows={3}
+                      maxLength={500}
+                      value={publicReviewComment}
+                      onChange={(e) => setPublicReviewComment(e.target.value.slice(0, 500))}
+                      placeholder="Conte como foi seu atendimento (opcional)..."
+                      style={{
+                        backgroundColor: rawBg,
+                        border: `1px solid ${hairlineBorder}`,
+                        color: safeText,
+                      }}
+                      className="w-full rounded-lg px-3 py-2 text-sm"
+                    />
+                    <div className="text-right text-[11px]" style={{ color: safeMuted }}>
+                      {publicReviewComment.length}/500
                     </div>
                   </div>
-                  {rev.comment && (
-                    <p className="text-sm leading-relaxed" style={{ color: safeMuted }}>
-                      {rev.comment}
-                    </p>
+
+                  {publicReviewError && (
+                    <p className="text-xs font-semibold text-red-600">{publicReviewError}</p>
                   )}
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
+                  {publicReviewMsg && (
+                    <p className="text-xs font-semibold text-emerald-700">{publicReviewMsg}</p>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={publicReviewBusy}
+                    onClick={() => {
+                      const targetBooking: AgendaBooking = isExample
+                        ? {
+                            id: 'example-public-review',
+                            agendaSlug: agenda.slug,
+                            customerUid: 'example-guest',
+                            nome: 'Visitante Exemplo',
+                            whatsapp: '',
+                            email: '',
+                            servicos: [],
+                            profissionalId: '',
+                            profissionalNome: '',
+                            dataStr: spToday,
+                            horaInicio: '10:00',
+                            slotKey: '',
+                            dataHoraMs: Date.now(),
+                            duracaoMin: 30,
+                            total: 0,
+                            status: 'concluido',
+                            createdAtIso: new Date().toISOString(),
+                            updatedAtIso: new Date().toISOString(),
+                          }
+                        : selectedEligible;
+                      if (!targetBooking) return;
+                      void handleSendReview(targetBooking, {
+                        stars: publicReviewStars,
+                        comment: publicReviewComment,
+                        source: 'public',
+                      });
+                    }}
+                    style={{
+                      backgroundColor: rawAccent,
+                      color: onAccentColor,
+                    }}
+                    className={`inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-sm font-bold cursor-pointer disabled:opacity-60 ${
+                      isNeutro ? 'rounded-full' : isClinica ? 'rounded-[6px]' : 'rounded-xl'
+                    }`}
+                  >
+                    {publicReviewBusy && <Loader2 className="w-4 h-4 animate-spin" />}
+                    <span>Enviar avaliação</span>
+                  </button>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    backgroundColor: rawCard,
+                    border: `1px solid ${hairlineBorder}`,
+                    color: safeMuted,
+                  }}
+                  className={`p-4 text-sm font-medium ${cardSurfaceClasses}`}
+                >
+                  Avalie depois do seu atendimento
+                </div>
+              )}
+
+              {reviews.length === 0 ? (
+                <p className="text-sm" style={{ color: safeMuted }}>
+                  Ainda não há comentários publicados.
+                </p>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {reviews.map((rev) => {
+                      const revDate = rev.createdAtIso
+                        ? new Date(rev.createdAtIso)
+                        : null;
+                      const formattedRevDate =
+                        revDate && !Number.isNaN(revDate.getTime())
+                          ? revDate.toLocaleDateString('pt-BR', {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: 'numeric',
+                            })
+                          : '';
+
+                      return (
+                        <article
+                          key={rev.id}
+                          style={{
+                            backgroundColor: rawCard,
+                            border: `1px solid ${hairlineBorder}`,
+                          }}
+                          className={`p-4 space-y-2 ${cardSurfaceClasses}`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <span className="block text-sm font-bold truncate">
+                                {formatReviewerShortName(rev.customerName)}
+                              </span>
+                              {formattedRevDate && (
+                                <span className="text-[11px]" style={{ color: safeMuted }}>
+                                  {formattedRevDate}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-0.5 shrink-0" style={{ color: safeAccentText }}>
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <Star
+                                  key={n}
+                                  className="w-3.5 h-3.5"
+                                  fill={n <= rev.stars ? 'currentColor' : 'none'}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                          {rev.comment && (
+                            <p className="text-sm leading-relaxed" style={{ color: safeMuted }}>
+                              {rev.comment}
+                            </p>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+
+                  {reviewsHasMore && (
+                    <div className="flex justify-center pt-1">
+                      <button
+                        type="button"
+                        disabled={loadingMoreReviews}
+                        onClick={() => void handleLoadMoreReviews()}
+                        style={{
+                          backgroundColor: rawCard,
+                          border: `1px solid ${hairlineBorder}`,
+                          color: safeText,
+                        }}
+                        className={`inline-flex items-center gap-2 px-5 min-h-[44px] text-sm font-semibold cursor-pointer disabled:opacity-60 ${
+                          isNeutro ? 'rounded-full' : isClinica ? 'rounded-[6px]' : 'rounded-xl'
+                        }`}
+                      >
+                        {loadingMoreReviews && <Loader2 className="w-4 h-4 animate-spin" />}
+                        <span>Ver mais</span>
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
+          );
+        })()}
       </main>
 
       <footer
@@ -1692,9 +2264,16 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
 
                     <div
                       style={{ backgroundColor: rawCard, borderColor: hairlineBorder }}
-                      className="border rounded-xl p-4 space-y-3 text-sm"
+                      className="relative overflow-visible border rounded-xl p-4 space-y-3 text-sm"
                     >
-                      <div>
+                      <AgendaCardDoodles
+                        idKey={`confirmed-${agenda.slug}-${confirmedBooking.id}`}
+                        visualModel={agenda.visualModel}
+                        text="confirmado sucesso"
+                        accentHex={rawAccent}
+                        visibilityMode="ambos"
+                      />
+                      <div className="relative z-10">
                         <div className="text-xs uppercase font-bold" style={{ color: safeMuted }}>
                           Data e hora
                         </div>
@@ -1702,13 +2281,13 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                           {formatDateBrShort(confirmedBooking.dataStr)} às {confirmedBooking.horaInicio}
                         </div>
                       </div>
-                      <div>
+                      <div className="relative z-10">
                         <div className="text-xs uppercase font-bold" style={{ color: safeMuted }}>
                           {profStepLabel}
                         </div>
                         <div className="font-bold text-base mt-0.5">{confirmedBooking.profissionalNome}</div>
                       </div>
-                      <div>
+                      <div className="relative z-10">
                         <div className="text-xs uppercase font-bold" style={{ color: safeMuted }}>
                           Serviços
                         </div>
@@ -1716,7 +2295,7 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                           {confirmedBooking.servicos.map((s) => s.nome).join(', ')} ({confirmedBooking.duracaoMin} min)
                         </div>
                       </div>
-                      <div>
+                      <div className="relative z-10">
                         <div className="text-xs uppercase font-bold" style={{ color: safeMuted }}>
                           Valor total
                         </div>
@@ -1792,9 +2371,15 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                                 : `1px solid ${hairlineBorder}`,
                               color: safeText,
                             }}
-                            className={`w-full p-4 text-left transition-all cursor-pointer flex items-start justify-between gap-3 ${cardSurfaceClasses}`}
+                            className={`relative overflow-visible w-full p-4 text-left transition-all cursor-pointer flex items-start justify-between gap-3 ${cardSurfaceClasses}`}
                           >
-                            <div className="space-y-1 min-w-0">
+                            <AgendaCardDoodles
+                              idKey={`srv-${agenda.slug}-${srv.id}`}
+                              visualModel={agenda.visualModel}
+                              text={`${srv.nome} ${srv.descricao || ''}`}
+                              accentHex={rawAccent}
+                            />
+                            <div className="relative z-10 space-y-1 min-w-0">
                               <div className="text-base font-bold">{srv.nome}</div>
                               {srv.descricao && (
                                 <p className="text-sm leading-snug" style={{ color: safeMuted }}>
@@ -1812,7 +2397,7 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                                 color: selected ? onAccentColor : safeMuted,
                                 border: `1.5px solid ${selected ? rawAccent : hairlineBorder}`,
                               }}
-                              className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5"
+                              className="relative z-10 w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5"
                             >
                               {selected && <Check className="w-4 h-4" />}
                             </span>
@@ -1954,6 +2539,7 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
 
                     {agenda.profissionais.map((prof) => {
                       const active = selectedProfId === prof.id;
+                      const isFavorite = favoriteProfId === prof.id;
                       const initials = prof.nome
                         .split(/\s+/)
                         .filter(Boolean)
@@ -1971,11 +2557,17 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                           style={{
                             backgroundColor: active ? rawAccent : rawCard,
                             color: active ? onAccentColor : safeText,
-                            border: `1px solid ${active ? rawAccent : hairlineBorder}`,
+                            border: `1px solid ${active || isFavorite ? rawAccent : hairlineBorder}`,
                           }}
-                          className={`w-full p-4 flex items-center justify-between gap-3 text-left cursor-pointer min-h-[64px] ${cardSurfaceClasses}`}
+                          className={`relative overflow-visible w-full p-4 flex items-center justify-between gap-3 text-left cursor-pointer min-h-[64px] ${cardSurfaceClasses}`}
                         >
-                          <div className="flex items-center gap-3 min-w-0">
+                          <AgendaCardDoodles
+                            idKey={`step-prof-${agenda.slug}-${prof.id}`}
+                            visualModel={agenda.visualModel}
+                            text={`${prof.nome} ${prof.especialidade || ''}`}
+                            accentHex={active ? onAccentColor : rawAccent}
+                          />
+                          <div className="relative z-10 flex items-center gap-3 min-w-0">
                             {prof.fotoUrl ? (
                               <img
                                 src={prof.fotoUrl}
@@ -1994,14 +2586,33 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                                 {initials}
                               </span>
                             )}
-                            <div className="min-w-0">
+                            <div className="min-w-0 space-y-1">
                               <div className="text-base font-bold truncate">{prof.nome}</div>
                               {prof.especialidade && (
                                 <div className="text-xs opacity-80 truncate">{prof.especialidade}</div>
                               )}
+                              {isFavorite && (
+                                <span
+                                  style={{
+                                    backgroundColor: active
+                                      ? hexToRgba(onAccentColor, 0.2)
+                                      : hexToRgba(rawAccent, isLight ? 0.14 : 0.22),
+                                    color: active ? onAccentColor : safeAccentText,
+                                    border: `1px solid ${
+                                      active
+                                        ? hexToRgba(onAccentColor, 0.45)
+                                        : hexToRgba(rawAccent, 0.38)
+                                    }`,
+                                  }}
+                                  className="inline-flex items-center gap-1 h-[22px] px-2 rounded-md text-[11px] font-semibold leading-none whitespace-nowrap"
+                                >
+                                  <Star className="w-3 h-3 fill-current shrink-0" />
+                                  <span>{favoriteProfLabel}</span>
+                                </span>
+                              )}
                             </div>
                           </div>
-                          <ChevronRight className="w-5 h-5 opacity-70 shrink-0" />
+                          <ChevronRight className="relative z-10 w-5 h-5 opacity-70 shrink-0" />
                         </button>
                       );
                     })}
@@ -2099,34 +2710,41 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                   <div className="space-y-5">
                     <div
                       style={{ backgroundColor: rawCard, borderColor: hairlineBorder }}
-                      className={`border p-4 space-y-3 text-sm ${cardSurfaceClasses}`}
+                      className={`relative overflow-visible border p-4 space-y-3 text-sm ${cardSurfaceClasses}`}
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <AgendaCardDoodles
+                        idKey={`confirm-step-${agenda.slug}-${selectedDate}-${selectedSlot?.hora || 'none'}`}
+                        visualModel={agenda.visualModel}
+                        text={`${selectedServices.map((s) => s.nome).join(' ')} confirmar`}
+                        accentHex={rawAccent}
+                        visibilityMode="ambos"
+                      />
+                      <div className="relative z-10 flex items-start justify-between gap-3">
                         <span style={{ color: safeMuted }}>Serviços</span>
                         <span className="font-semibold text-right">
                           {selectedServices.map((s) => s.nome).join(', ')}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-3">
+                      <div className="relative z-10 flex items-center justify-between gap-3">
                         <span style={{ color: safeMuted }}>{profStepLabel}</span>
                         <span className="font-semibold">
                           {selectedSlot?.assignedProfName || selectedProfLabel}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-3">
+                      <div className="relative z-10 flex items-center justify-between gap-3">
                         <span style={{ color: safeMuted }}>Data e horário</span>
                         <span className="font-semibold tabular-nums">
                           {formatDateBrShort(selectedDate)}
                           {selectedSlot ? ` às ${selectedSlot.hora}` : ''}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-3">
+                      <div className="relative z-10 flex items-center justify-between gap-3">
                         <span style={{ color: safeMuted }}>Duração</span>
                         <span className="font-semibold tabular-nums">{totalDurationMin} min</span>
                       </div>
                       <div
                         style={{ borderTop: `1px solid ${hairlineBorder}` }}
-                        className="pt-3 flex items-center justify-between gap-3"
+                        className="relative z-10 pt-3 flex items-center justify-between gap-3"
                       >
                         <span className="font-bold">Total</span>
                         <span className="text-lg font-bold tabular-nums" style={{ color: safeAccentText }}>
@@ -2180,7 +2798,7 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                         </div>
 
                         <p className="text-xs" style={{ color: safeMuted }}>
-                          Simulação sem login — nenhum dado é gravado.
+                          Simulação de exemplo — nenhum dado é gravado.
                         </p>
 
                         <button
@@ -2337,7 +2955,7 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
       {modalMode !== 'closed' && (
         <div
           className="fixed inset-0 z-[70] bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setModalMode('closed')}
+          onClick={closeAuthModal}
         >
           <div
             className="bg-white text-slate-900 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl"
@@ -2353,7 +2971,7 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
               </h2>
               <button
                 type="button"
-                onClick={() => setModalMode('closed')}
+                onClick={closeAuthModal}
                 className="p-2 text-slate-400 hover:text-slate-700 cursor-pointer"
                 aria-label="Fechar"
               >
@@ -2375,12 +2993,17 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
 
             {/* LOGIN */}
             {modalMode === 'login' && (
-              <form onSubmit={(e) => void handleCustomerLogin(e)} className="space-y-4">
+              <form onSubmit={(e) => void handleCustomerLogin(e)} noValidate={isExample} className="space-y-4">
+                {isExample && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-medium text-amber-900">
+                    Exemplo: qualquer e-mail e senha entram sem criar conta nem gravar nada.
+                  </div>
+                )}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">E-mail</label>
                   <input
                     type="email"
-                    required
+                    required={!isExample}
                     value={authEmail}
                     onChange={(e) => setAuthEmail(e.target.value)}
                     placeholder="voce@email.com"
@@ -2392,7 +3015,7 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                   <div className="relative">
                     <input
                       type={showPass ? 'text' : 'password'}
-                      required
+                      required={!isExample}
                       value={authPassword}
                       onChange={(e) => setAuthPassword(e.target.value)}
                       placeholder="Sua senha"
@@ -2443,12 +3066,17 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
 
             {/* CADASTRO CLIENTE + LGPD */}
             {modalMode === 'register' && (
-              <form onSubmit={(e) => void handleCustomerRegister(e)} className="space-y-3.5">
+              <form onSubmit={(e) => void handleCustomerRegister(e)} noValidate={isExample} className="space-y-3.5">
+                {isExample && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-medium text-amber-900">
+                    Exemplo: qualquer e-mail e senha entram sem criar conta nem gravar nada.
+                  </div>
+                )}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Nome completo *</label>
                   <input
                     type="text"
-                    required
+                    required={!isExample}
                     value={regNome}
                     onChange={(e) => setRegNome(e.target.value)}
                     placeholder="Seu nome completo"
@@ -2460,7 +3088,7 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                   <label className="block text-xs font-semibold text-slate-700 mb-1">WhatsApp *</label>
                   <input
                     type="tel"
-                    required
+                    required={!isExample}
                     value={regWhatsapp}
                     onChange={(e) => setRegWhatsapp(formatPhoneBrMask(e.target.value))}
                     placeholder="(11) 99999-9999"
@@ -2472,7 +3100,7 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                   <label className="block text-xs font-semibold text-slate-700 mb-1">E-mail *</label>
                   <input
                     type="email"
-                    required
+                    required={!isExample}
                     value={authEmail}
                     onChange={(e) => setAuthEmail(e.target.value)}
                     placeholder="voce@email.com"
@@ -2487,8 +3115,8 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                   <div className="relative">
                     <input
                       type={showPass ? 'text' : 'password'}
-                      required
-                      minLength={8}
+                      required={!isExample}
+                      minLength={isExample ? undefined : 8}
                       value={authPassword}
                       onChange={(e) => setAuthPassword(e.target.value)}
                       className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 pr-10 text-sm"
@@ -2507,8 +3135,8 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Confirmar senha *</label>
                   <input
                     type={showPass ? 'text' : 'password'}
-                    required
-                    minLength={8}
+                    required={!isExample}
+                    minLength={isExample ? undefined : 8}
                     value={authConfirmPassword}
                     onChange={(e) => setAuthConfirmPassword(e.target.value)}
                     className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm"
@@ -2647,26 +3275,31 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                   <div className="min-w-0">
                     <div className="text-sm font-bold text-slate-900 truncate">
                       {isExample
-                        ? 'Visitante Exemplo'
+                        ? quickNome.trim() || 'Visitante Exemplo'
                         : customerProfile?.nome || firebaseUser?.email}
                     </div>
                     <div className="text-xs text-slate-500 truncate">
-                      {isExample ? 'Modo exemplo — nada é salvo' : firebaseUser?.email}
+                      {isExample
+                        ? `${exampleUserEmail || 'exemplo@sites.com'} · nada é salvo`
+                        : firebaseUser?.email}
                     </div>
                   </div>
-                  {!isExample && (
-                    <button
-                      type="button"
-                      onClick={() => {
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isExample) {
+                        setExampleSignedIn(false);
+                        setExampleUserEmail('');
+                      } else {
                         void signOutFirebase();
-                        setModalMode('closed');
-                      }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 cursor-pointer shrink-0"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      <span>Sair</span>
-                    </button>
-                  )}
+                      }
+                      closeAuthModal();
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 cursor-pointer shrink-0"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sair</span>
+                  </button>
                 </div>
 
                 {appointmentsError && (
@@ -2679,6 +3312,17 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                   <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
                     {appointmentsMsg}
                   </div>
+                )}
+
+                {lastRepeatableBooking && !loadingBookings && (
+                  <button
+                    type="button"
+                    onClick={handleRepeatLastBooking}
+                    className="w-full h-[48px] min-h-[48px] px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <RefreshCw className="w-4 h-4 shrink-0" />
+                    <span>Repetir último agendamento</span>
+                  </button>
                 )}
 
                 {loadingBookings ? (
@@ -2774,7 +3418,10 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                             </div>
                           )}
 
-                          {agenda.reviewsEnabled && b.status === 'concluido' && !b.reviewed && (
+                          {agenda.reviewsEnabled &&
+                            (isExample || Boolean(firebaseUser && isEmailVerified)) &&
+                            b.status === 'concluido' &&
+                            !b.reviewed && (
                             <div className="pt-1">
                               {reviewOpenId === b.id ? (
                                 <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
@@ -2795,9 +3442,10 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                                   </div>
                                   <textarea
                                     rows={2}
+                                    maxLength={500}
                                     value={reviewComment}
-                                    onChange={(e) => setReviewComment(e.target.value)}
-                                    placeholder="Conte como foi seu atendimento..."
+                                    onChange={(e) => setReviewComment(e.target.value.slice(0, 500))}
+                                    placeholder="Conte como foi seu atendimento (opcional)..."
                                     className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs bg-white"
                                   />
                                   <div className="flex items-center gap-2">
@@ -2823,7 +3471,7 @@ export function PublicAgendaPage({ slug, exampleAgenda, onExitExample }: PublicA
                                   type="button"
                                   onClick={() => {
                                     setReviewOpenId(b.id);
-                                    setReviewStars(5);
+                                    setReviewStars(0);
                                     setReviewComment('');
                                   }}
                                   className="inline-flex items-center gap-1 text-xs font-bold text-slate-800 underline cursor-pointer"

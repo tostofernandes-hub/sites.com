@@ -20,6 +20,7 @@ import { MenuPreviewRenderer } from './components/MenuPreviewRenderer.tsx';
 import { Navbar, type AppView, type WorkspaceSection } from './components/Navbar.tsx';
 import { PublicAgendaPage } from './components/PublicAgendaPage.tsx';
 import { PublicMenuPage } from './components/PublicMenuPage.tsx';
+import { SelfHostGuidePage } from './components/SelfHostGuidePage.tsx';
 import { useFirebaseAuth } from './lib/FirebaseProvider.tsx';
 import { listOwnerAgendas } from './lib/firestoreAgendas.ts';
 import { getFullMenuFromFirestore, listMenusFromFirestore } from './lib/firestoreMenus.ts';
@@ -338,6 +339,7 @@ function AdminApp() {
                 }}
                 onBackToDashboard={() => setView('dashboard')}
                 onEditMenu={() => setView('editor')}
+                onOpenSelfHost={() => setView('self-host')}
               />
             )}
 
@@ -349,7 +351,15 @@ function AdminApp() {
                   void loadWorkspace(activeSection);
                 }}
                 onOpenPreview={() => setView('preview')}
+                onOpenSelfHost={() => setView('self-host')}
                 onBack={() => setView('dashboard')}
+              />
+            )}
+
+            {view === 'self-host' && activeMenu && (
+              <SelfHostGuidePage
+                menu={activeMenu}
+                onBack={() => setView('editor')}
               />
             )}
           </>

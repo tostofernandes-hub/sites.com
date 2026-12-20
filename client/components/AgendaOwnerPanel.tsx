@@ -29,6 +29,7 @@ import {
   Palette,
   Plus,
   RefreshCw,
+  Star,
   Trash2,
   Unlock,
   Upload,
@@ -99,6 +100,7 @@ import {
   updateBookingStatusByOwner,
 } from '../lib/firestoreAgendas.ts';
 import type { MenuSummary, SiteThemeOverrides } from '../types.ts';
+import { AgendaReviewsModerationTab } from './AgendaReviewsModerationTab.tsx';
 import { PublishModal } from './PublishModal.tsx';
 import { SiteStatsTab } from './SiteStatsTab.tsx';
 import { ThemeCustomizerDrawer } from './ThemeCustomizerDrawer.tsx';
@@ -109,7 +111,7 @@ interface AgendaOwnerPanelProps {
   onBack: () => void;
 }
 
-type OwnerSubTab = 'agenda' | 'servicos' | 'horarios' | 'excecoes' | 'estatisticas';
+type OwnerSubTab = 'agenda' | 'servicos' | 'horarios' | 'excecoes' | 'avaliacoes' | 'estatisticas';
 
 const DURATION_SHORTCUTS = [15, 30, 45, 60, 90, 120] as const;
 const BUFFER_OPTIONS: Array<0 | 5 | 10 | 15> = [0, 5, 10, 15];
@@ -1080,6 +1082,7 @@ export function AgendaOwnerPanel({ agenda: initialAgenda, onAgendaUpdated, onBac
             { id: 'servicos' as const, label: 'Serviços', icon: UserPlus },
             { id: 'horarios' as const, label: 'Horários', icon: Clock },
             { id: 'excecoes' as const, label: 'Exceções', icon: CalendarOff },
+            { id: 'avaliacoes' as const, label: 'Avaliações', icon: Star },
             { id: 'estatisticas' as const, label: 'Estatísticas', icon: BarChart3 },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -2954,7 +2957,19 @@ export function AgendaOwnerPanel({ agenda: initialAgenda, onAgendaUpdated, onBac
           </div>
         )}
 
-        {/* ABA 5: ESTATÍSTICAS */}
+        {/* ABA 5: AVALIAÇÕES */}
+        {subTab === 'avaliacoes' && (
+          <AgendaReviewsModerationTab
+            slug={agenda.slug}
+            reviewsEnabled={Boolean(agenda.reviewsEnabled)}
+            accentColor={rawAccent}
+            bgColor={rawBg}
+            cardColor={rawCard}
+            textColor={safeText}
+          />
+        )}
+
+        {/* ABA 6: ESTATÍSTICAS */}
         {subTab === 'estatisticas' && (
           <SiteStatsTab
             slug={agenda.slug}

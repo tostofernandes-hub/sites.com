@@ -22,7 +22,7 @@ async function startServer(): Promise<void> {
 
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '4mb' }));
+  app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true }));
 
   // Rotas de API e cardápios públicos Handlebars

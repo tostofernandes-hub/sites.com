@@ -6,7 +6,7 @@
 import type { AuthUser, StoreType } from '../types.ts';
 import { getStoreConfig, STORE_TAB_LIST } from '../../shared/storeTypes.ts';
 
-export type AppView = 'dashboard' | 'wizard' | 'preview' | 'editor' | 'admin';
+export type AppView = 'dashboard' | 'wizard' | 'preview' | 'editor' | 'admin' | 'self-host';
 export type WorkspaceSection = StoreType | 'agendamentos';
 
 interface NavbarProps {

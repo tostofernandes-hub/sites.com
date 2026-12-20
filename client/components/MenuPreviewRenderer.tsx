@@ -34,16 +34,22 @@ import {
 import { api, getSessionToken } from '../lib/api.ts';
 import { useFirebaseAuth } from '../lib/FirebaseProvider.tsx';
 import {
-  listMenuReviewsFromFirestore,
-  listPublishedReviewsFromFirestore,
   publishMenuInFirestore,
-  submitMenuReviewToFirestore,
-  submitPublishedReviewToFirestore,
   unpublishMenuInFirestore,
   updateMenuInFirestore,
-  type FirestoreItemReview,
 } from '../lib/firestoreMenus.ts';
 import { getLargePhotoCached, getSiteThumbnailsCached } from '../lib/firestorePhotos.ts';
+import {
+  formatDeviceRatedLabel,
+  getLocalSubmittedReview,
+  getRatingsSummaryCached,
+  listItemReviewsPage,
+  REVIEWS_PAGE_SIZE,
+  sanitizeReviewItemId,
+  submitSiteItemReview,
+  type SiteRatingsSummary,
+  type SiteReviewItem,
+} from '../lib/firestoreReviews.ts';
 import {
   formatStockPhotoUrl,
   getFsPhotoItemId,
@@ -61,10 +67,12 @@ import {
   getItemDoodles,
   getPetShopDrawingDef,
   getSectionDoodles,
+  isAlcoholicItem,
   type DoodleMode,
   type DoodlePlacement,
 } from '../../shared/doodles.ts';
-import { summarizeRealReviews, type UserReview } from '../../shared/ratings.ts';
+import { formatRatingValue, summarizeRealReviews, type UserReview } from '../../shared/ratings.ts';
+import { hasStoreWhatsApp, resolveStoreRecebimento } from '../../shared/storeOrders.ts';
 import { getDefaultThemeColors, getStoreConfig, resolveStoreType, resolveStoreVisualModel } from '../../shared/storeTypes.ts';
 import {
   buildDynamicCardPattern,
@@ -75,6 +83,21 @@ import {
   isLightColor,
   mixHex,
 } from '../../shared/themeColors.ts';
+
+function getFoodCardBadges(item: MenuItem): string[] {
+  const badges: string[] = [];
+  if (item.vegetariano === true) badges.push('Vegetariano');
+  if (item.picante === true) badges.push('Picante');
+  if (item.sem_gluten === true) badges.push('Sem glúten');
+  if (item.alcoolico === true || isAlcoholicItem(`${item.nome} ${item.descricao || ''}`)) {
+    badges.push('+18');
+  }
+  const serveN = Math.round(Number(item.serve_pessoas));
+  if (Number.isFinite(serveN) && serveN >= 1 && serveN <= 50) {
+    badges.push(`Serve ${serveN}`);
+  }
+  return badges;
+}
 
 function DoodleLayer({
   doodles,
@@ -145,11 +168,16 @@ interface MenuPreviewRendererProps {
   menu: FullMenu;
   publicMode?: boolean;
   exampleMode?: boolean;
+  staticExportMode?: boolean;
   thumbMap?: Record<string, string>;
+  largeMap?: Record<string, string>;
+  ratingsSummary?: SiteRatingsSummary;
+  heroTextureOverride?: string;
   onMenuUpdated?: (updated: FullMenu) => void;
   onBackToDashboard?: () => void;
   onExitExample?: () => void;
   onEditMenu?: () => void;
+  onOpenSelfHost?: () => void;
   onTrackItemOpen?: (itemId: string) => void;
   onTrackAddToCart?: () => void;
 }
@@ -307,15 +335,20 @@ export function MenuPreviewRenderer({
   menu,
   publicMode = false,
   exampleMode = false,
+  staticExportMode = false,
   thumbMap,
+  largeMap,
+  ratingsSummary,
+  heroTextureOverride,
   onMenuUpdated,
   onBackToDashboard,
   onExitExample,
   onEditMenu,
+  onOpenSelfHost,
   onTrackItemOpen,
   onTrackAddToCart,
 }: MenuPreviewRendererProps) {
-  const isEdgeToEdge = publicMode || exampleMode;
+  const isEdgeToEdge = publicMode || exampleMode || staticExportMode;
   const storeType = resolveStoreType(menu.store_type);
   const storeConfig = getStoreConfig(storeType);
   const isStore = storeConfig.isStore;
@@ -323,6 +356,11 @@ export function MenuPreviewRenderer({
   const isRoupas = storeType === 'roupas';
   const isJoias = storeType === 'joias';
   const isCosmeticos = storeType === 'cosmeticos';
+  const storeRecebimento = useMemo(
+    () => resolveStoreRecebimento(menu.recebimento, menu.paymentConfig),
+    [menu.recebimento, menu.paymentConfig]
+  );
+  const isVitrine = isStore && storeRecebimento.vitrine === true;
   const cartStorageKey = `cart:${menu.id}`;
 
   const initialStoreModel = isStore ? resolveStoreVisualModel(storeType, menu.visual_model) : null;
@@ -372,8 +410,9 @@ export function MenuPreviewRenderer({
   const [cartHydrated, setCartHydrated] = useState(false);
   const [reviewVersion, setReviewVersion] = useState(0);
 
-  const reviewsEnabled =
-    typeof menu.reviewsEnabled === 'boolean'
+  const reviewsEnabled = staticExportMode
+    ? false
+    : typeof menu.reviewsEnabled === 'boolean'
       ? menu.reviewsEnabled
       : typeof menu.reviews_enabled === 'number'
         ? menu.reviews_enabled !== 0
@@ -389,10 +428,17 @@ export function MenuPreviewRenderer({
     cardAccent: string;
   } | null>(null);
   const [selectedStars, setSelectedStars] = useState(0);
-  const [reviewAuthorInput, setReviewAuthorInput] = useState('');
   const [reviewComment, setReviewComment] = useState('');
   const [reviewError, setReviewError] = useState('');
-  const [firestoreReviews, setFirestoreReviews] = useState<FirestoreItemReview[]>([]);
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [localSummary, setLocalSummary] = useState<SiteRatingsSummary>(
+    ratingsSummary ?? { items: {}, hasSummaryDoc: false }
+  );
+  const [modalComments, setModalComments] = useState<SiteReviewItem[]>([]);
+  const [modalCommentsCursor, setModalCommentsCursor] = useState<unknown>(null);
+  const [modalCommentsHasMore, setModalCommentsHasMore] = useState(false);
+  const [modalCommentsLoading, setModalCommentsLoading] = useState(false);
+  const [localRatedMap, setLocalRatedMap] = useState<Record<string, { nota: number; comentario: string }>>({});
   const [exampleReviews, setExampleReviews] = useState<
     Record<string, { stars: number; comment: string; dateLabel: string }>
   >({});
@@ -400,9 +446,9 @@ export function MenuPreviewRenderer({
   const [modalLargePhoto, setModalLargePhoto] = useState<string | null>(null);
   const { authReady, firebaseUser, isAuthenticated } = useFirebaseAuth();
   const isFirestoreMenu =
-    !exampleMode && authReady && isAuthenticated && Boolean(firebaseUser) && typeof menu.id === 'string';
+    !staticExportMode && !exampleMode && authReady && isAuthenticated && Boolean(firebaseUser) && typeof menu.id === 'string';
   const isFirestoreReviewsActive =
-    !exampleMode && typeof menu.id === 'string' && (publicMode ? Boolean(menu.slug) : isFirestoreMenu);
+    !staticExportMode && !exampleMode && Boolean(menu.slug);
 
   const effectiveThumbMap = useMemo(
     () => (thumbMap && Object.keys(thumbMap).length > 0 ? thumbMap : loadedThumbMap),
@@ -418,7 +464,7 @@ export function MenuPreviewRenderer({
   );
 
   useEffect(() => {
-    if (exampleMode || thumbMap !== undefined || !hasFsPhotoItems || !menu.slug) return;
+    if (staticExportMode || exampleMode || thumbMap !== undefined || !hasFsPhotoItems || !menu.slug) return;
     let cancelled = false;
     void getSiteThumbnailsCached(menu.slug).then((map) => {
       if (!cancelled) setLoadedThumbMap(map);
@@ -426,14 +472,27 @@ export function MenuPreviewRenderer({
     return () => {
       cancelled = true;
     };
-  }, [exampleMode, thumbMap, hasFsPhotoItems, menu.slug]);
+  }, [staticExportMode, exampleMode, thumbMap, hasFsPhotoItems, menu.slug]);
 
   useEffect(() => {
-    if (exampleMode || !selectedModalItem || !menu.slug) {
+    if (!selectedModalItem) {
       setModalLargePhoto(null);
       return;
     }
     const rawUrl = selectedModalItem.item.imagem_url;
+    if (staticExportMode) {
+      if (isFsPhotoRef(rawUrl)) {
+        const refId = sanitizePhotoDocId(getFsPhotoItemId(rawUrl) || '');
+        setModalLargePhoto(refId && largeMap ? largeMap[refId] || null : null);
+      } else {
+        setModalLargePhoto(rawUrl || null);
+      }
+      return;
+    }
+    if (exampleMode || !menu.slug) {
+      setModalLargePhoto(null);
+      return;
+    }
     if (!isFsPhotoRef(rawUrl)) {
       setModalLargePhoto(null);
       return;
@@ -453,7 +512,7 @@ export function MenuPreviewRenderer({
     return () => {
       cancelled = true;
     };
-  }, [selectedModalItem, menu.slug]);
+  }, [selectedModalItem, menu.slug, staticExportMode, exampleMode, largeMap]);
 
   function resolveCardImageSrc(item: MenuItem): string {
     if (!item.imagem_url) return '';
@@ -461,31 +520,29 @@ export function MenuPreviewRenderer({
       const refId = sanitizePhotoDocId(getFsPhotoItemId(item.imagem_url) || '');
       return refId ? effectiveThumbMap[refId] || '' : '';
     }
+    if (staticExportMode) return item.imagem_url;
     return formatStockPhotoUrl(item.imagem_url, 360);
   }
 
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!isFirestoreReviewsActive || !reviewsEnabled) {
-      setFirestoreReviews([]);
+    if (ratingsSummary) {
+      setLocalSummary(ratingsSummary);
+      return;
+    }
+    if (!isFirestoreReviewsActive || !reviewsEnabled || !menu.slug) {
+      setLocalSummary({ items: {}, hasSummaryDoc: false });
       return;
     }
     let cancelled = false;
-    const loader = publicMode
-      ? listPublishedReviewsFromFirestore(menu.slug)
-      : listMenuReviewsFromFirestore(String(menu.id));
-    void loader
-      .then((list) => {
-        if (!cancelled) setFirestoreReviews(list);
-      })
-      .catch((err) => {
-        console.error('Erro ao carregar avaliações do Firestore:', err);
-      });
+    void getRatingsSummaryCached(menu.slug).then((summary) => {
+      if (!cancelled) setLocalSummary(summary);
+    });
     return () => {
       cancelled = true;
     };
-  }, [isFirestoreReviewsActive, publicMode, menu.id, menu.slug, reviewsEnabled, reviewVersion]);
+  }, [ratingsSummary, isFirestoreReviewsActive, reviewsEnabled, menu.slug]);
 
   // Hidrata e persiste o carrinho por loja no localStorage sob a chave cart:{storeId}
   useEffect(() => {
@@ -502,7 +559,7 @@ export function MenuPreviewRenderer({
     setCosmeticToneFilter('todos');
     setCartHydrated(false);
 
-    if (exampleMode || !isStore || typeof window === 'undefined') {
+    if (staticExportMode || exampleMode || !isStore || typeof window === 'undefined') {
       setItemQuantities({});
       setComandaItems({});
       setCartMeta({});
@@ -760,7 +817,9 @@ export function MenuPreviewRenderer({
   }, [isLightTheme, hasCustomTheme, activeStoreModel, activeTheme, resolvedColors.bg, resolvedColors.card, resolvedColors.accent, palette.secondary]);
 
   const heroBackgroundStyle = useMemo((): React.CSSProperties => {
-    const tex = activeStoreModel ? activeStoreModel.heroTextureUrl : HERO_TEXTURE_BY_THEME[activeTheme];
+    const tex =
+      heroTextureOverride ||
+      (activeStoreModel ? activeStoreModel.heroTextureUrl : HERO_TEXTURE_BY_THEME[activeTheme]);
     if (isLightTheme) {
       return {
         backgroundImage: `linear-gradient(to bottom, ${hexToRgba(resolvedColors.bg, 0.56)} 0%, ${hexToRgba(resolvedColors.bg, 0.86)} 62%, ${resolvedColors.bg} 100%), url('${tex}')`,
@@ -780,7 +839,7 @@ export function MenuPreviewRenderer({
       backgroundSize: 'cover',
       backgroundPosition: 'center',
     };
-  }, [activeStoreModel, activeTheme, isLightTheme, hasCustomTheme, resolvedColors.bg]);
+  }, [heroTextureOverride, activeStoreModel, activeTheme, isLightTheme, hasCustomTheme, resolvedColors.bg]);
 
   const totals = useMemo(() => {
     let total = 0;
@@ -939,7 +998,7 @@ export function MenuPreviewRenderer({
   }
 
   useEffect(() => {
-    if (exampleMode || !isStore || !cartHydrated || typeof window === 'undefined') return;
+    if (staticExportMode || exampleMode || !isStore || !cartHydrated || typeof window === 'undefined') return;
     try {
       if (comanda.length === 0) {
         window.localStorage.removeItem(cartStorageKey);
@@ -1143,44 +1202,21 @@ export function MenuPreviewRenderer({
     }
   }
 
-  function getOrCreateGuestId(): string {
-    const key = 'mf_guest_reviewer_id';
-    try {
-      const existing = window.localStorage.getItem(key);
-      if (existing && /^[a-zA-Z0-9_-]{4,64}$/.test(existing)) {
-        return existing;
-      }
-      const generated = `guest_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-      window.localStorage.setItem(key, generated);
-      return generated;
-    } catch {
-      return `guest_${Date.now().toString(36)}`;
-    }
-  }
-
   function getSavedReview(itemId: string): { stars: number; comment: string; dateLabel?: string } | null {
     if (exampleMode) {
       return exampleReviews[itemId] || null;
     }
-    if (isFirestoreReviewsActive) {
-      const currentReviewerId = firebaseUser?.uid || (typeof window !== 'undefined' ? window.localStorage.getItem('mf_guest_reviewer_id') : null);
-      if (currentReviewerId) {
-        const found = firestoreReviews.find(
-          (r) => r.itemId === itemId && r.authorId === currentReviewerId
-        );
-        if (found) {
-          return { stars: found.stars, comment: found.comment, dateLabel: found.dateLabel };
-        }
+    const safeItemId = sanitizeReviewItemId(itemId);
+    const sessionSaved = localRatedMap[safeItemId];
+    if (sessionSaved) {
+      return { stars: sessionSaved.nota, comment: sessionSaved.comentario, dateLabel: 'Agora' };
+    }
+    if (isFirestoreReviewsActive && menu.slug) {
+      const fromLocal = getLocalSubmittedReview(menu.slug, safeItemId);
+      if (fromLocal) {
+        return { stars: fromLocal.nota, comment: fromLocal.comentario };
       }
-      if (publicMode && typeof window !== 'undefined') {
-        try {
-          const raw = window.localStorage.getItem(`reviewed_pub_${menu.slug}_${itemId}`);
-          if (raw) return JSON.parse(raw);
-        } catch {
-          // ignore
-        }
-      }
-      if (firebaseUser) return null;
+      return null;
     }
     try {
       if (typeof window === 'undefined' || window.localStorage.getItem(`reviewed_${itemId}`) !== 'true') {
@@ -1195,17 +1231,27 @@ export function MenuPreviewRenderer({
 
   function getItemRatingInfo(itemId: string) {
     if (isFirestoreReviewsActive) {
-      const currentReviewerId = firebaseUser?.uid || (typeof window !== 'undefined' ? window.localStorage.getItem('mf_guest_reviewer_id') : null);
-      const matching = firestoreReviews.filter((r) => r.itemId === itemId);
-      const reviews: UserReview[] = matching.map((r) => ({
-        author: currentReviewerId && r.authorId === currentReviewerId ? 'Você' : r.authorName,
-        stars: r.stars,
-        comment: r.comment,
-        dateLabel: r.dateLabel,
-      }));
+      const safeItemId = sanitizeReviewItemId(itemId);
+      const agg = localSummary.items[safeItemId];
+      const saved = getSavedReview(itemId);
+      if (agg && agg.contagem > 0) {
+        const avg = Number((agg.soma / agg.contagem).toFixed(1));
+        return {
+          hasRatings: true,
+          average: avg,
+          averageFormatted: formatRatingValue(avg),
+          count: agg.contagem,
+          reviews: [] as UserReview[],
+          saved,
+        };
+      }
       return {
-        ...summarizeRealReviews(reviews),
-        saved: getSavedReview(itemId),
+        hasRatings: false,
+        average: 0,
+        averageFormatted: '',
+        count: 0,
+        reviews: [] as UserReview[],
+        saved,
       };
     }
     const saved = getSavedReview(itemId);
@@ -1225,6 +1271,33 @@ export function MenuPreviewRenderer({
     };
   }
 
+  async function loadModalComments(itemId: string, cursor: unknown = null, append = false) {
+    if (!isFirestoreReviewsActive || !reviewsEnabled || !menu.slug) return;
+    setModalCommentsLoading(true);
+    try {
+      const page = await listItemReviewsPage({
+        slug: menu.slug,
+        itemId,
+        pageSize: REVIEWS_PAGE_SIZE,
+        cursor: cursor as Parameters<typeof listItemReviewsPage>[0]['cursor'],
+      });
+      setModalComments((prev) => {
+        if (!append) return page.items;
+        const seen = new Set(prev.map((p) => `${p.source}:${p.id}`));
+        return [...prev, ...page.items.filter((it) => !seen.has(`${it.source}:${it.id}`))];
+      });
+      setModalCommentsCursor(page.lastCursor);
+      setModalCommentsHasMore(page.hasMore);
+    } catch {
+      if (!append) {
+        setModalComments([]);
+        setModalCommentsHasMore(false);
+      }
+    } finally {
+      setModalCommentsLoading(false);
+    }
+  }
+
   function openItemModal(params: {
     item: MenuItem;
     itemId: string;
@@ -1239,28 +1312,35 @@ export function MenuPreviewRenderer({
     setSelectedStars(saved ? Number(saved.stars || 5) : 0);
     setReviewComment(saved ? saved.comment || '' : '');
     setReviewError('');
+    setModalComments([]);
+    setModalCommentsCursor(null);
+    setModalCommentsHasMore(false);
     setSelectedSize('');
     setSelectedColor('');
     setGiftWrapSelected(false);
     setSelectedModalItem(params);
+    if (isFirestoreReviewsActive && reviewsEnabled && menu.slug) {
+      void loadModalComments(params.itemId, null, false);
+    }
     if (publicMode && !exampleMode) {
       onTrackItemOpen?.(params.itemId);
     }
   }
 
   async function handleSubmitReview() {
-    if (!selectedModalItem) return;
+    if (!selectedModalItem || submittingReview) return;
     if (getSavedReview(selectedModalItem.itemId)) return;
     if (selectedStars < 1) {
       setReviewError('Selecione de 1 a 5 estrelas antes de enviar.');
       return;
     }
+    const cleanComment = reviewComment.trim().slice(0, 500);
     if (exampleMode) {
       setExampleReviews((prev) => ({
         ...prev,
         [selectedModalItem.itemId]: {
           stars: selectedStars,
-          comment: reviewComment.trim(),
+          comment: cleanComment,
           dateLabel: 'Agora (exemplo)',
         },
       }));
@@ -1268,64 +1348,70 @@ export function MenuPreviewRenderer({
       setReviewVersion((v) => v + 1);
       return;
     }
-    if (isFirestoreReviewsActive) {
+    if (isFirestoreReviewsActive && menu.slug) {
+      setSubmittingReview(true);
+      setReviewError('');
       try {
-        if (publicMode) {
-          const guestUid = firebaseUser?.uid || getOrCreateGuestId();
-          const authorName =
-            reviewAuthorInput.trim() ||
-            firebaseUser?.displayName ||
-            (firebaseUser?.email ? firebaseUser.email.split('@')[0] : '') ||
-            'Cliente';
-          await submitPublishedReviewToFirestore({
-            uid: guestUid,
-            authorName,
-            slug: menu.slug,
-            itemId: selectedModalItem.itemId,
-            stars: selectedStars,
-            comment: reviewComment.trim(),
-          });
-          try {
-            window.localStorage.setItem(
-              `reviewed_pub_${menu.slug}_${selectedModalItem.itemId}`,
-              JSON.stringify({ stars: selectedStars, comment: reviewComment.trim(), dateLabel: 'Agora' })
-            );
-          } catch {
-            // ignore
-          }
-        } else if (firebaseUser) {
-          const fallbackName = firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Você';
-          await submitMenuReviewToFirestore({
-            uid: firebaseUser.uid,
-            authorName: fallbackName,
-            menuId: String(menu.id),
-            itemId: selectedModalItem.itemId,
-            stars: selectedStars,
-            comment: reviewComment.trim(),
-          });
-          if (menu.publicado && menu.slug) {
-            await submitPublishedReviewToFirestore({
-              uid: firebaseUser.uid,
-              authorName: fallbackName,
-              slug: menu.slug,
-              itemId: selectedModalItem.itemId,
-              stars: selectedStars,
-              comment: reviewComment.trim(),
-            });
-          }
-        }
-        setReviewError('');
+        const result = await submitSiteItemReview({
+          slug: menu.slug,
+          itemId: selectedModalItem.itemId,
+          nota: selectedStars,
+          comentario: cleanComment,
+        });
+        const safeItemId = sanitizeReviewItemId(selectedModalItem.itemId);
+        setLocalRatedMap((prev) => ({
+          ...prev,
+          [safeItemId]: { nota: result.nota, comentario: result.comentario },
+        }));
+        setLocalSummary((prev) => {
+          const oldEntry = prev.items[safeItemId] ?? { soma: 0, contagem: 0 };
+          return {
+            hasSummaryDoc: true,
+            items: {
+              ...prev.items,
+              [safeItemId]: {
+                soma: oldEntry.soma + result.nota,
+                contagem: oldEntry.contagem + 1,
+              },
+            },
+          };
+        });
+        setModalComments((prev) => [
+          {
+            id: result.reviewId,
+            itemId: safeItemId,
+            uid: result.uid,
+            nota: result.nota,
+            comentario: result.comentario,
+            createdAtMs: result.createdAtMs,
+            dateLabel: 'Agora',
+            source: 'sites',
+            isLegacy: false,
+          },
+          ...prev.filter((c) => c.id !== result.reviewId),
+        ]);
+        setReviewComment('');
         setReviewVersion((v) => v + 1);
       } catch (err) {
+        const safeItemId = sanitizeReviewItemId(selectedModalItem.itemId);
+        const alreadySaved = getLocalSubmittedReview(menu.slug, safeItemId);
+        if (alreadySaved) {
+          setLocalRatedMap((prev) => ({
+            ...prev,
+            [safeItemId]: { nota: alreadySaved.nota, comentario: alreadySaved.comentario },
+          }));
+        }
         setReviewError(
           err instanceof Error ? err.message : 'Não foi possível enviar a avaliação no momento.'
         );
+      } finally {
+        setSubmittingReview(false);
       }
       return;
     }
     const payload = {
       stars: selectedStars,
-      comment: reviewComment.trim(),
+      comment: cleanComment,
       dateLabel: 'Agora',
     };
     try {
@@ -1395,7 +1481,7 @@ export function MenuPreviewRenderer({
             type="button"
             disabled={publishing || unpublishing}
             onClick={() => void handleOneClickPublish()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 h-[36px] px-3.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
             {publishing ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1412,6 +1498,17 @@ export function MenuPreviewRenderer({
                   : 'Publicar'}
             </span>
           </button>
+
+          {onOpenSelfHost && (
+            <button
+              type="button"
+              onClick={onOpenSelfHost}
+              className="inline-flex items-center gap-1.5 h-[36px] px-3.5 text-xs font-semibold text-slate-900 bg-white hover:bg-slate-50 border-[1.5px] border-slate-900 rounded-lg cursor-pointer whitespace-nowrap"
+            >
+              <FileArchive className="w-3.5 h-3.5" />
+              <span>Publicar em outro lugar</span>
+            </button>
+          )}
 
           {Boolean(menu.publicado) && (
             <>
@@ -1613,20 +1710,22 @@ export function MenuPreviewRenderer({
                   <Search className="w-3.5 h-3.5" />
                   <span>Buscar</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setComandaOpen(true)}
-                  className="mf-preview-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap"
-                  style={{
-                    backgroundColor: 'var(--accent)',
-                    color: accentText,
-                  }}
-                >
-                  <ShoppingBag className="w-3.5 h-3.5" />
-                  <span className="tabular-nums">
-                    {storeConfig.texts.cartLabel} ({comandaTotalQty})
-                  </span>
-                </button>
+                {!staticExportMode && !isVitrine && (
+                  <button
+                    type="button"
+                    onClick={() => setComandaOpen(true)}
+                    className="mf-preview-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap"
+                    style={{
+                      backgroundColor: 'var(--accent)',
+                      color: accentText,
+                    }}
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    <span className="tabular-nums">
+                      {storeConfig.texts.cartLabel} ({comandaTotalQty})
+                    </span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1767,20 +1866,22 @@ export function MenuPreviewRenderer({
               >
                 {storeConfig.texts.viewAllCta}
               </a>
-              <button
-                type="button"
-                onClick={() => setComandaOpen(true)}
-                className="px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer backdrop-blur-sm"
-                style={{
-                  backgroundColor: isLightTheme
-                    ? hexToRgba(resolvedColors.card, 0.9)
-                    : 'rgba(0,0,0,0.45)',
-                  color: isLightTheme ? safeText : '#f5f5f4',
-                  border: `1px solid ${accentBorder}`,
-                }}
-              >
-                {storeConfig.texts.viewCartCta}
-              </button>
+              {!staticExportMode && (
+                <button
+                  type="button"
+                  onClick={() => setComandaOpen(true)}
+                  className="px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer backdrop-blur-sm"
+                  style={{
+                    backgroundColor: isLightTheme
+                      ? hexToRgba(resolvedColors.card, 0.9)
+                      : 'rgba(0,0,0,0.45)',
+                    color: isLightTheme ? safeText : '#f5f5f4',
+                    border: `1px solid ${accentBorder}`,
+                  }}
+                >
+                  {storeConfig.texts.viewCartCta}
+                </button>
+              )}
             </div>
           </div>
         </section>
@@ -2004,7 +2105,7 @@ export function MenuPreviewRenderer({
                   className="mf-section-doodles"
                   isLight={isLightTheme}
                   accent={resolvedColors.accent}
-                  preserveOpacity={isStore}
+                  preserveOpacity
                 />
                 <div
                   className="relative z-[1] flex items-center justify-between gap-4 pb-3 mb-3"
@@ -2254,69 +2355,71 @@ export function MenuPreviewRenderer({
                               {formatBRL(item.preco)}
                             </div>
 
-                            <div className="flex items-center gap-2 pt-1 min-w-0">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  changeItemQty(itemId, item, 1);
-                                  if (publicMode && !exampleMode) onTrackAddToCart?.();
-                                }}
-                                className="mf-preview-btn flex-1 min-w-0 h-[44px] min-h-[44px] px-4 rounded-[10px] inline-flex items-center justify-center text-sm font-bold cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis"
-                                style={{
-                                  backgroundColor: resolvedColors.accent,
-                                  color: accentText,
-                                  border: `1px solid ${resolvedColors.accent}`,
-                                }}
-                              >
-                                Adicionar ao carrinho
-                              </button>
-                              {itemQty > 0 && (
-                                <div
-                                  className="inline-flex items-center gap-1.5 flex-none"
-                                  onClick={(e) => e.stopPropagation()}
+                            {!staticExportMode && !isVitrine && (
+                              <div className="flex items-center gap-2 pt-1 min-w-0">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    changeItemQty(itemId, item, 1);
+                                    if (publicMode && !exampleMode) onTrackAddToCart?.();
+                                  }}
+                                  className="mf-preview-btn flex-1 min-w-0 h-[44px] min-h-[44px] px-4 rounded-[10px] inline-flex items-center justify-center text-sm font-bold cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis"
+                                  style={{
+                                    backgroundColor: resolvedColors.accent,
+                                    color: accentText,
+                                    border: `1px solid ${resolvedColors.accent}`,
+                                  }}
                                 >
-                                  <button
-                                    type="button"
-                                    aria-label={`Diminuir quantidade de ${item.nome}`}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      changeItemQty(itemId, item, -1);
-                                    }}
-                                    className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-[10px] inline-flex items-center justify-center cursor-pointer"
-                                    style={{
-                                      backgroundColor: hexToRgba(resolvedColors.accent, 0.08),
-                                      border: `1.5px solid ${cardPriceColor}`,
-                                      color: cardPriceColor,
-                                    }}
+                                  Adicionar ao carrinho
+                                </button>
+                                {itemQty > 0 && (
+                                  <div
+                                    className="inline-flex items-center gap-1.5 flex-none"
+                                    onClick={(e) => e.stopPropagation()}
                                   >
-                                    <Minus className="w-4 h-4" strokeWidth={2.5} />
-                                  </button>
-                                  <span
-                                    className="min-w-[20px] text-center text-base font-bold tabular-nums"
-                                    style={{ color: safeText }}
-                                  >
-                                    {itemQty}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    aria-label={`Aumentar quantidade de ${item.nome}`}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      changeItemQty(itemId, item, 1);
-                                    }}
-                                    className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-[10px] inline-flex items-center justify-center cursor-pointer"
-                                    style={{
-                                      backgroundColor: resolvedColors.accent,
-                                      border: `1px solid ${resolvedColors.accent}`,
-                                      color: accentText,
-                                    }}
-                                  >
-                                    <Plus className="w-4 h-4" strokeWidth={2.5} />
-                                  </button>
-                                </div>
-                              )}
-                            </div>
+                                    <button
+                                      type="button"
+                                      aria-label={`Diminuir quantidade de ${item.nome}`}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        changeItemQty(itemId, item, -1);
+                                      }}
+                                      className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-[10px] inline-flex items-center justify-center cursor-pointer"
+                                      style={{
+                                        backgroundColor: hexToRgba(resolvedColors.accent, 0.08),
+                                        border: `1.5px solid ${cardPriceColor}`,
+                                        color: cardPriceColor,
+                                      }}
+                                    >
+                                      <Minus className="w-4 h-4" strokeWidth={2.5} />
+                                    </button>
+                                    <span
+                                      className="min-w-[20px] text-center text-base font-bold tabular-nums"
+                                      style={{ color: safeText }}
+                                    >
+                                      {itemQty}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      aria-label={`Aumentar quantidade de ${item.nome}`}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        changeItemQty(itemId, item, 1);
+                                      }}
+                                      className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-[10px] inline-flex items-center justify-center cursor-pointer"
+                                      style={{
+                                        backgroundColor: resolvedColors.accent,
+                                        border: `1px solid ${resolvedColors.accent}`,
+                                        color: accentText,
+                                      }}
+                                    >
+                                      <Plus className="w-4 h-4" strokeWidth={2.5} />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </article>
                       );
@@ -2377,7 +2480,7 @@ export function MenuPreviewRenderer({
                           className="mf-card-doodles"
                           isLight={isLightTheme}
                           accent={resolvedColors.accent}
-                          preserveOpacity={isStore}
+                          preserveOpacity
                         />
 
                         {/* Carimbo rotacionado no Modelo 5 */}
@@ -2468,6 +2571,40 @@ export function MenuPreviewRenderer({
                               >
                                 {item.nome}
                               </h4>
+                              {!isStore && (() => {
+                                const foodBadges = getFoodCardBadges(item);
+                                if (!foodBadges.length) return null;
+                                return (
+                                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                    {foodBadges.map((label) => {
+                                      const isPlus18 = label === '+18';
+                                      return (
+                                        <span
+                                          key={label}
+                                          className="inline-flex items-center h-[24px] min-h-[24px] px-2 rounded-md text-[11px] font-semibold leading-none whitespace-nowrap"
+                                          style={{
+                                            backgroundColor: isPlus18
+                                              ? hexToRgba('#dc2626', isLightTheme ? 0.12 : 0.22)
+                                              : hexToRgba(resolvedColors.accent, isLightTheme ? 0.1 : 0.16),
+                                            color: isPlus18
+                                              ? isLightTheme
+                                                ? '#991b1b'
+                                                : '#fca5a5'
+                                              : safeAccentOnCard,
+                                            border: `1px solid ${
+                                              isPlus18
+                                                ? hexToRgba('#dc2626', isLightTheme ? 0.35 : 0.45)
+                                                : hexToRgba(resolvedColors.accent, 0.3)
+                                            }`,
+                                          }}
+                                        >
+                                          {label}
+                                        </span>
+                                      );
+                                    })}
+                                  </div>
+                                );
+                              })()}
                               {isJoias && item.material && item.material.trim() && (
                                 <span
                                   className="inline-flex items-center mt-1 px-2 py-0.5 rounded-md text-[11px] font-semibold"
@@ -2541,6 +2678,40 @@ export function MenuPreviewRenderer({
                                 >
                                   {item.nome}
                                 </h4>
+                                {!isStore && (() => {
+                                  const foodBadges = getFoodCardBadges(item);
+                                  if (!foodBadges.length) return null;
+                                  return (
+                                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                      {foodBadges.map((label) => {
+                                        const isPlus18 = label === '+18';
+                                        return (
+                                          <span
+                                            key={label}
+                                            className="inline-flex items-center h-[24px] min-h-[24px] px-2 rounded-md text-[11px] font-semibold leading-none whitespace-nowrap"
+                                            style={{
+                                              backgroundColor: isPlus18
+                                                ? hexToRgba('#dc2626', isLightTheme ? 0.12 : 0.22)
+                                                : hexToRgba(resolvedColors.accent, isLightTheme ? 0.1 : 0.16),
+                                              color: isPlus18
+                                                ? isLightTheme
+                                                  ? '#991b1b'
+                                                  : '#fca5a5'
+                                                : safeAccentOnCard,
+                                              border: `1px solid ${
+                                                isPlus18
+                                                  ? hexToRgba('#dc2626', isLightTheme ? 0.35 : 0.45)
+                                                  : hexToRgba(resolvedColors.accent, 0.3)
+                                              }`,
+                                            }}
+                                          >
+                                            {label}
+                                          </span>
+                                        );
+                                      })}
+                                    </div>
+                                  );
+                                })()}
                                 {isJoias && item.material && item.material.trim() && (
                                   <span
                                     className="inline-flex items-center mt-1 px-2 py-0.5 rounded-md text-[11px] font-semibold"
@@ -2610,6 +2781,7 @@ export function MenuPreviewRenderer({
                             >
                               {formatBRL(item.preco)}
                             </span>
+                            {!staticExportMode && !isVitrine && (
                             <div className="flex flex-row items-center gap-2 flex-nowrap flex-[1_1_240px] min-w-0">
                               <button
                                 type="button"
@@ -2737,6 +2909,7 @@ export function MenuPreviewRenderer({
                                 </div>
                               )}
                             </div>
+                            )}
                           </div>
                         </div>
                       </article>
@@ -2769,16 +2942,18 @@ export function MenuPreviewRenderer({
               <ArrowUp className="w-5 h-5" />
             </button>
           </div>
-          {publicMode && (
+          {publicMode && !staticExportMode && (
             <p className="mt-6 text-center text-[11px] opacity-65" style={{ color: theme.muted }}>
-              Contamos visitas de forma anônima para mostrar estatísticas ao dono do site.
+              {isStore
+                ? 'Contamos visitas de forma anônima para mostrar estatísticas ao dono do site. Ao finalizar uma compra, seu nome, WhatsApp e endereço do pedido são usados apenas pela loja para atender seu pedido.'
+                : 'Contamos visitas de forma anônima para mostrar estatísticas ao dono do site.'}
             </p>
           )}
         </div>
       </div>
 
       {/* BOTÃO FLUTUANTE DO CARRINHO (LOJAS — 56x56px, glassmorphism + sombra/glow, badge 20x20px) */}
-      {isStore && comandaTotalQty >= 1 && (
+      {!staticExportMode && isStore && !isVitrine && comandaTotalQty >= 1 && (
         <button
           type="button"
           onClick={() => setComandaOpen(true)}
@@ -2826,7 +3001,7 @@ export function MenuPreviewRenderer({
       )}
 
       {/* Gaveta Inferior do Carrinho (Lojas, height: 80vh, glassmorphism) ou Gaveta Lateral da Comanda (Food) */}
-      {comandaOpen && isStore && (
+      {!staticExportMode && comandaOpen && isStore && !isVitrine && (
         <div
           className="fixed inset-0 z-[65] bg-black/65 backdrop-blur-xs flex items-end justify-center"
           onClick={() => setComandaOpen(false)}
@@ -3007,30 +3182,42 @@ export function MenuPreviewRenderer({
                   {formatBRL(comandaTotalPrice)}
                 </span>
               </div>
-              <button
-                type="button"
-                disabled={comanda.length === 0}
-                onClick={() => {
-                  setComandaOpen(false);
-                  setCheckoutOpen(true);
-                }}
-                className="w-full h-[52px] rounded-xl text-sm font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-                style={{
-                  backgroundColor: resolvedColors.accent,
-                  color: accentText,
-                  boxShadow: isLightTheme
-                    ? `0 8px 24px ${hexToRgba(resolvedColors.accent, 0.18)}`
-                    : `0 6px 20px ${hexToRgba(resolvedColors.accent, 0.3)}`,
-                }}
-              >
-                {storeConfig.texts.checkoutButtonLabel}
-              </button>
+              {(() => {
+                const missingPaymentSetup = isStore && !exampleMode && !hasStoreWhatsApp(storeRecebimento);
+                return (
+                  <>
+                    {missingPaymentSetup && (
+                      <p className="text-xs font-semibold text-amber-500 text-center">
+                        Esta loja ainda não configurou como receber pedidos
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      disabled={comanda.length === 0 || missingPaymentSetup}
+                      onClick={() => {
+                        setComandaOpen(false);
+                        setCheckoutOpen(true);
+                      }}
+                      className="w-full h-[52px] rounded-xl text-sm font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                      style={{
+                        backgroundColor: resolvedColors.accent,
+                        color: accentText,
+                        boxShadow: isLightTheme
+                          ? `0 8px 24px ${hexToRgba(resolvedColors.accent, 0.18)}`
+                          : `0 6px 20px ${hexToRgba(resolvedColors.accent, 0.3)}`,
+                      }}
+                    >
+                      {storeConfig.texts.checkoutButtonLabel}
+                    </button>
+                  </>
+                );
+              })()}
             </div>
           </aside>
         </div>
       )}
 
-      {comandaOpen && !isStore && (
+      {!staticExportMode && comandaOpen && !isStore && (
         <div
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-end"
           onClick={() => setComandaOpen(false)}
@@ -3123,13 +3310,19 @@ export function MenuPreviewRenderer({
         </div>
       )}
 
-      {/* Checkout Placeholder (somente estrutura, sem pagamento real) */}
-      {isStore && checkoutOpen && (
+      {/* Checkout real (Pix EMV + WhatsApp) ou simulado no site de exemplo */}
+      {!staticExportMode && isStore && !isVitrine && checkoutOpen && (
         <CheckoutPlaceholder
           cart={comanda}
           total={comandaTotalPrice}
           onConfirm={handleCheckout}
+          onOrderSuccess={clearCart}
           onClose={() => setCheckoutOpen(false)}
+          storeSlug={menu.slug}
+          storeName={menu.nome_restaurante}
+          recebimento={storeRecebimento}
+          paymentConfig={menu.paymentConfig}
+          isExampleMode={exampleMode}
           accentColor={resolvedColors.accent}
           accentText={accentText}
           surfaceBg={resolvedColors.card}
@@ -3217,7 +3410,11 @@ export function MenuPreviewRenderer({
                     })()
                   ) : (
                     <img
-                      src={formatStockPhotoUrl(selectedModalItem.item.imagem_url, 720)}
+                      src={
+                        staticExportMode
+                          ? selectedModalItem.item.imagem_url
+                          : formatStockPhotoUrl(selectedModalItem.item.imagem_url, 720)
+                      }
                       alt={selectedModalItem.item.nome}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover block"
@@ -3249,6 +3446,7 @@ export function MenuPreviewRenderer({
                     {selectedModalItem.item.nome}
                   </h2>
                   {(
+                    (!isStore && getFoodCardBadges(selectedModalItem.item).length > 0) ||
                     (isJoias && selectedModalItem.item.material?.trim()) ||
                     (isCosmeticos &&
                       (selectedModalItem.item.volume?.trim() ||
@@ -3256,6 +3454,33 @@ export function MenuPreviewRenderer({
                         selectedModalItem.item.tom?.trim()))
                   ) && (
                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                      {!isStore &&
+                        getFoodCardBadges(selectedModalItem.item).map((label) => {
+                          const isPlus18 = label === '+18';
+                          return (
+                            <span
+                              key={label}
+                              className="inline-flex items-center h-[24px] min-h-[24px] px-2.5 rounded-md text-[11px] font-semibold leading-none whitespace-nowrap"
+                              style={{
+                                backgroundColor: isPlus18
+                                  ? hexToRgba('#dc2626', isLightTheme ? 0.12 : 0.22)
+                                  : hexToRgba(resolvedColors.accent, isLightTheme ? 0.1 : 0.16),
+                                color: isPlus18
+                                  ? isLightTheme
+                                    ? '#991b1b'
+                                    : '#fca5a5'
+                                  : safeAccentOnCard,
+                                border: `1px solid ${
+                                  isPlus18
+                                    ? hexToRgba('#dc2626', isLightTheme ? 0.35 : 0.45)
+                                    : hexToRgba(resolvedColors.accent, 0.3)
+                                }`,
+                              }}
+                            >
+                              {label}
+                            </span>
+                          );
+                        })}
                       {isJoias && selectedModalItem.item.material?.trim() && (
                         <span
                           className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold"
@@ -3322,7 +3547,7 @@ export function MenuPreviewRenderer({
                       ? selectedModalItem.item.embalagem_presente_preco
                       : menu.giftWrapPrice
                     : undefined;
-                  const hasGiftWrap = isJoias && typeof wrapPrice === 'number' && Number.isFinite(wrapPrice);
+                  const hasGiftWrap = isJoias && !isVitrine && typeof wrapPrice === 'number' && Number.isFinite(wrapPrice);
                   const displayPrice =
                     selectedModalItem.item.preco +
                     (hasGiftWrap && giftWrapSelected ? wrapPrice! : 0);
@@ -3333,7 +3558,7 @@ export function MenuPreviewRenderer({
                       {itemSizes.length > 0 && (
                         <div className="space-y-2">
                           <div className="text-xs font-bold uppercase tracking-wide" style={{ color: safeMuted }}>
-                            Tamanho {selectedSize ? `· ${selectedSize}` : '(obrigatório)'}
+                            Tamanho {selectedSize ? `· ${selectedSize}` : staticExportMode ? '' : '(obrigatório)'}
                           </div>
                           <div className="flex flex-wrap gap-2">
                             {itemSizes.map((sz) => {
@@ -3362,7 +3587,7 @@ export function MenuPreviewRenderer({
                       {itemColors.length > 0 && (
                         <div className="space-y-2">
                           <div className="text-xs font-bold uppercase tracking-wide" style={{ color: safeMuted }}>
-                            Cor {selectedColor ? `· ${selectedColor}` : '(obrigatório)'}
+                            Cor {selectedColor ? `· ${selectedColor}` : staticExportMode ? '' : '(obrigatório)'}
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {itemColors.map((cor) => {
@@ -3425,7 +3650,7 @@ export function MenuPreviewRenderer({
                         </label>
                       )}
 
-                      {addBlocked && (
+                      {!staticExportMode && !isVitrine && addBlocked && (
                         <p className="text-xs font-medium" style={{ color: safeAccentOnCard }}>
                           {needsSize && needsColor
                             ? 'Selecione tamanho e cor antes de adicionar ao carrinho.'
@@ -3449,35 +3674,37 @@ export function MenuPreviewRenderer({
                         >
                           {formatBRL(displayPrice)}
                         </span>
-                        <button
-                          type="button"
-                          disabled={addBlocked}
-                          onClick={() => {
-                            if (addBlocked) return;
-                            changeItemQty(selectedModalItem.itemId, selectedModalItem.item, 1, {
-                              ...(selectedSize ? { tamanho: selectedSize } : {}),
-                              ...(selectedColor ? { cor: selectedColor } : {}),
-                              ...(hasGiftWrap && giftWrapSelected
-                                ? {
-                                    embalagemPresente: true,
-                                    embalagemPresentePreco: wrapPrice!,
-                                  }
-                                : {}),
-                            });
-                            if (publicMode && !exampleMode) onTrackAddToCart?.();
-                            if (itemSizes.length > 0 || itemColors.length > 0 || hasGiftWrap) {
-                              setSelectedModalItem(null);
-                              setComandaOpen(true);
-                            }
-                          }}
-                          className="mf-preview-btn px-4 h-[44px] min-h-[44px] rounded-xl text-xs font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-                          style={{
-                            backgroundColor: resolvedColors.accent,
-                            color: accentText,
-                          }}
-                        >
-                          {storeConfig.texts.modalCtaLabel}
-                        </button>
+                        {!staticExportMode && !isVitrine && (
+                          <button
+                            type="button"
+                            disabled={addBlocked}
+                            onClick={() => {
+                              if (addBlocked) return;
+                              changeItemQty(selectedModalItem.itemId, selectedModalItem.item, 1, {
+                                ...(selectedSize ? { tamanho: selectedSize } : {}),
+                                ...(selectedColor ? { cor: selectedColor } : {}),
+                                ...(hasGiftWrap && giftWrapSelected
+                                  ? {
+                                      embalagemPresente: true,
+                                      embalagemPresentePreco: wrapPrice!,
+                                    }
+                                  : {}),
+                              });
+                              if (publicMode && !exampleMode) onTrackAddToCart?.();
+                              if (itemSizes.length > 0 || itemColors.length > 0 || hasGiftWrap) {
+                                setSelectedModalItem(null);
+                                setComandaOpen(true);
+                              }
+                            }}
+                            className="mf-preview-btn px-4 h-[44px] min-h-[44px] rounded-xl text-xs font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                            style={{
+                              backgroundColor: resolvedColors.accent,
+                              color: accentText,
+                            }}
+                          >
+                            {storeConfig.texts.modalCtaLabel}
+                          </button>
+                        )}
                       </div>
                     </>
                   );
@@ -3508,94 +3735,152 @@ export function MenuPreviewRenderer({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Nota de 1 a 5 estrelas">
-                    {[1, 2, 3, 4, 5].map((starValue) => {
-                      const lit = starValue <= selectedStars;
-                      return (
-                        <button
-                          key={starValue}
-                          type="button"
-                          disabled={alreadyReviewed}
-                          aria-label={`${starValue} ${starValue > 1 ? 'estrelas' : 'estrela'}`}
-                          onClick={() => {
-                            if (alreadyReviewed) return;
-                            setSelectedStars(starValue);
-                            setReviewError('');
-                          }}
-                          className={`p-1 transition-transform ${
-                            alreadyReviewed ? 'cursor-default' : 'cursor-pointer hover:scale-110'
-                          }`}
-                        >
-                          <Star
-                            className={`w-6 h-6 ${
-                              lit
-                                ? 'fill-[#fbbf24] text-[#fbbf24]'
-                                : isLightTheme
-                                  ? 'text-slate-300'
-                                  : 'text-white/25'
-                            }`}
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {publicMode && !firebaseUser && !alreadyReviewed && (
-                    <input
-                      type="text"
-                      maxLength={80}
-                      value={reviewAuthorInput}
-                      onChange={(e) => setReviewAuthorInput(e.target.value)}
-                      placeholder="Seu nome (opcional)"
-                      className="w-full px-3 py-2 rounded-xl text-sm outline-none"
+                  {alreadyReviewed && modalRating.saved ? (
+                    <div
+                      className="px-3.5 py-2.5 rounded-xl text-sm font-bold"
                       style={{
                         backgroundColor: modalSubSurface,
-                        color: theme.text,
                         border: `1px solid ${borderColor}`,
-                      }}
-                    />
-                  )}
-
-                  <textarea
-                    value={reviewComment}
-                    disabled={alreadyReviewed}
-                    onChange={(e) => setReviewComment(e.target.value)}
-                    placeholder={storeConfig.texts.reviewPlaceholder}
-                    className="w-full min-h-[82px] px-3 py-2.5 rounded-xl text-sm outline-none resize-y disabled:opacity-70"
-                    style={{
-                      backgroundColor: modalSubSurface,
-                      color: theme.text,
-                      border: `1px solid ${borderColor}`,
-                    }}
-                  />
-
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <button
-                      type="button"
-                      disabled={alreadyReviewed}
-                      onClick={handleSubmitReview}
-                      className="px-4 py-2 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-                      style={{
-                        backgroundColor: theme.accent,
-                        color: accentText,
+                        color: isLightCard ? '#047857' : '#4ade80',
                       }}
                     >
-                      Enviar Avaliação
-                    </button>
-                    {alreadyReviewed ? (
-                      <span
-                        className="text-xs font-semibold"
-                        style={{ color: isLightCard ? '#047857' : '#4ade80' }}
-                      >
-                        Você já avaliou este item
-                      </span>
-                    ) : reviewError ? (
-                      <span className="text-xs font-semibold text-red-500">{reviewError}</span>
-                    ) : null}
-                  </div>
+                      {formatDeviceRatedLabel(Number(modalRating.saved.stars || 5))}
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Nota de 1 a 5 estrelas">
+                        {[1, 2, 3, 4, 5].map((starValue) => {
+                          const lit = starValue <= selectedStars;
+                          return (
+                            <button
+                              key={starValue}
+                              type="button"
+                              disabled={submittingReview}
+                              aria-label={`${starValue} ${starValue > 1 ? 'estrelas' : 'estrela'}`}
+                              onClick={() => {
+                                setSelectedStars(starValue);
+                                setReviewError('');
+                              }}
+                              className="p-1 transition-transform cursor-pointer hover:scale-110 disabled:opacity-50"
+                            >
+                              <Star
+                                className={`w-6 h-6 ${
+                                  lit
+                                    ? 'fill-[#fbbf24] text-[#fbbf24]'
+                                    : isLightTheme
+                                      ? 'text-slate-300'
+                                      : 'text-white/25'
+                                }`}
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <textarea
+                        value={reviewComment}
+                        disabled={submittingReview}
+                        maxLength={500}
+                        onChange={(e) => setReviewComment(e.target.value.slice(0, 500))}
+                        placeholder={storeConfig.texts.reviewPlaceholder}
+                        className="w-full min-h-[82px] px-3 py-2.5 rounded-xl text-sm outline-none resize-y disabled:opacity-70"
+                        style={{
+                          backgroundColor: modalSubSurface,
+                          color: theme.text,
+                          border: `1px solid ${borderColor}`,
+                        }}
+                      />
+
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <button
+                          type="button"
+                          disabled={submittingReview}
+                          onClick={() => void handleSubmitReview()}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                          style={{
+                            backgroundColor: theme.accent,
+                            color: accentText,
+                          }}
+                        >
+                          {submittingReview && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                          <span>{submittingReview ? 'Enviando...' : 'Enviar avaliação'}</span>
+                        </button>
+                        <span className="text-[11px]" style={{ color: theme.muted }}>
+                          Uma avaliação por aparelho.
+                        </span>
+                      </div>
+
+                      {reviewError && (
+                        <p className="text-xs font-semibold text-red-500">{reviewError}</p>
+                      )}
+                    </div>
+                  )}
 
                   <div className="space-y-2.5 pt-1">
-                    {modalRating.reviews.length === 0 ? (
+                    {isFirestoreReviewsActive ? (
+                      modalCommentsLoading && modalComments.length === 0 ? (
+                        <div className="py-3 flex items-center gap-2 text-xs" style={{ color: theme.muted }}>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Carregando avaliações...</span>
+                        </div>
+                      ) : modalComments.length === 0 ? (
+                        <p className="text-xs" style={{ color: theme.muted }}>
+                          Nenhuma avaliação ainda. Seja o primeiro a avaliar!
+                        </p>
+                      ) : (
+                        <>
+                          {modalComments.map((rev) => (
+                            <div
+                              key={`${rev.source}:${rev.id}`}
+                              className="p-3 rounded-xl"
+                              style={{
+                                backgroundColor: modalSubSurface,
+                                border: `1px solid ${borderColor}`,
+                              }}
+                            >
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <strong>
+                                  {rev.authorLabel ? `${rev.authorLabel} · ` : ''}
+                                  {rev.dateLabel}
+                                </strong>
+                                <span className="inline-flex items-center gap-0.5 text-[#fbbf24]">
+                                  {[1, 2, 3, 4, 5].map((s) => (
+                                    <Star
+                                      key={s}
+                                      className={`w-3 h-3 ${
+                                        s <= rev.nota ? 'fill-[#fbbf24] text-[#fbbf24]' : 'text-slate-400/40'
+                                      }`}
+                                    />
+                                  ))}
+                                </span>
+                              </div>
+                              {rev.comentario && (
+                                <p className="text-xs leading-relaxed mt-1.5" style={{ color: theme.muted }}>
+                                  {rev.comentario}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                          {modalCommentsHasMore && (
+                            <button
+                              type="button"
+                              disabled={modalCommentsLoading}
+                              onClick={() =>
+                                void loadModalComments(selectedModalItem.itemId, modalCommentsCursor, true)
+                              }
+                              className="w-full py-2 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+                              style={{
+                                backgroundColor: modalSubSurface,
+                                color: safeText,
+                                border: `1px solid ${borderColor}`,
+                              }}
+                            >
+                              {modalCommentsLoading ? 'Carregando...' : 'Ver mais'}
+                            </button>
+                          )}
+                        </>
+                      )
+                    ) : modalRating.reviews.length === 0 ? (
                       <p className="text-xs" style={{ color: theme.muted }}>
                         Nenhuma avaliação ainda. Seja o primeiro a avaliar!
                       </p>
@@ -3641,7 +3926,7 @@ export function MenuPreviewRenderer({
         );
       })()}
 
-      {!publicMode && (
+      {!publicMode && !staticExportMode && (
         <>
           <PublishModal
             menu={menu}

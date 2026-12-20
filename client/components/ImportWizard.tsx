@@ -12,6 +12,12 @@ import { useFirebaseAuth } from '../lib/FirebaseProvider.tsx';
 import { createMenuInFirestore } from '../lib/firestoreMenus.ts';
 import { getAdaptiveScale } from '../lib/adaptiveScale.ts';
 import { ImageModeSelector } from './ImageModeSelector.tsx';
+import { StorePaymentSettingsCard } from './StorePaymentSettingsCard.tsx';
+import {
+  DEFAULT_STORE_RECEBIMENTO,
+  getRecebimentoPublishMissing,
+  type StoreRecebimento,
+} from '../../shared/storeOrders.ts';
 import {
   THEME_CATALOG,
   type FullMenu,
@@ -32,7 +38,7 @@ export function ImportWizard({ storeType, onMenuCreated, onCancel }: ImportWizar
   const { firebaseUser, isAuthenticated } = useFirebaseAuth();
   const storeConfig = getStoreConfig(storeType);
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [importTab, setImportTab] = useState<'paste' | 'file'>('paste');
   const [rawText, setRawText] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -55,6 +61,7 @@ export function ImportWizard({ storeType, onMenuCreated, onCancel }: ImportWizar
   );
   const [imageMode, setImageMode] = useState<ImageMode>('pick');
   const [reviewsEnabled, setReviewsEnabled] = useState<boolean>(true);
+  const [recebimento, setRecebimento] = useState<StoreRecebimento>(DEFAULT_STORE_RECEBIMENTO);
   const [categories, setCategories] = useState<MenuCategory[]>([]);
 
   // Ao trocar de módulo (aba), reinicia defaults coerentes com o tipo selecionado
@@ -69,6 +76,7 @@ export function ImportWizard({ storeType, onMenuCreated, onCancel }: ImportWizar
     setCategories([]);
     setNomeRestaurante('');
     setSubtitulo('');
+    setRecebimento(DEFAULT_STORE_RECEBIMENTO);
     setStep(1);
     setErrorMsg(null);
   }, [storeType]);
@@ -189,6 +197,8 @@ export function ImportWizard({ storeType, onMenuCreated, onCancel }: ImportWizar
     );
   }
 
+  const recebimentoMissing = storeConfig.isStore ? getRecebimentoPublishMissing(recebimento) : [];
+
   async function handlePublish(publishImmediately: boolean) {
     setErrorMsg(null);
     if (!nomeRestaurante.trim()) {
@@ -197,6 +207,10 @@ export function ImportWizard({ storeType, onMenuCreated, onCancel }: ImportWizar
     }
     if (categories.length === 0) {
       setErrorMsg(`Analise ou adicione ao menos uma categoria com ${storeConfig.texts.itemPlural}.`);
+      return;
+    }
+    if (publishImmediately && storeConfig.isStore && recebimentoMissing.length > 0) {
+      setErrorMsg(`Falta: ${recebimentoMissing.join(', ')}`);
       return;
     }
 
@@ -217,6 +231,7 @@ export function ImportWizard({ storeType, onMenuCreated, onCancel }: ImportWizar
         cor_destaque: activeStoreModel ? activeStoreModel.accent : corDestaque,
         modo_imagem: imageMode,
         reviewsEnabled,
+        ...(storeConfig.isStore ? { recebimento } : {}),
         publicado: publishImmediately,
         categorias: categories,
       };
@@ -244,7 +259,7 @@ export function ImportWizard({ storeType, onMenuCreated, onCancel }: ImportWizar
           <p className="text-sm text-slate-600 mt-0.5">{storeConfig.texts.wizardSubtitle}</p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
           <span
             className={`px-3 py-1.5 rounded-lg ${
               step === 1 ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
@@ -266,8 +281,20 @@ export function ImportWizard({ storeType, onMenuCreated, onCancel }: ImportWizar
               step === 3 ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
             }`}
           >
-            3. Modelo & Publicar
+            {storeConfig.isStore ? '3. Modelo' : '3. Modelo & Publicar'}
           </span>
+          {storeConfig.isStore && (
+            <>
+              <span className="text-slate-300">/</span>
+              <span
+                className={`px-3 py-1.5 rounded-lg ${
+                  step === 4 ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                4. Receber pedidos
+              </span>
+            </>
+          )}
         </div>
       </div>
 
@@ -810,20 +837,80 @@ export function ImportWizard({ storeType, onMenuCreated, onCancel }: ImportWizar
               Voltar ao Modo de Imagens
             </button>
 
-            <div className="flex items-center gap-3">
+            {storeConfig.isStore ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMsg(null);
+                  setStep(4);
+                }}
+                className="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer"
+              >
+                Avançar para Receber pedidos →
+              </button>
+            ) : (
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  disabled={savingMenu}
+                  onClick={() => handlePublish(false)}
+                  className="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800 cursor-pointer disabled:opacity-50"
+                >
+                  Salvar Rascunho
+                </button>
+                <button
+                  type="button"
+                  disabled={savingMenu}
+                  onClick={() => handlePublish(true)}
+                  className="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {savingMenu ? 'Publicando...' : storeConfig.texts.publishButtonLabel}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ETAPA 4 (EXCLUSIVA DAS 4 LOJAS): RECEBER PEDIDOS */}
+      {storeConfig.isStore && step === 4 && (
+        <div className="space-y-6">
+          <StorePaymentSettingsCard
+            value={recebimento}
+            onChange={setRecebimento}
+            title="Receber pedidos"
+            subtitle="Escolha se a loja será só vitrine ou configure WhatsApp, Pix e cartão."
+          />
+
+          {recebimentoMissing.length > 0 && (
+            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">
+              Falta: {recebimentoMissing.join(', ')}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setStep(3)}
+              className="px-4 py-2.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 cursor-pointer"
+            >
+              Voltar ao Modelo
+            </button>
+
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 disabled={savingMenu}
                 onClick={() => handlePublish(false)}
                 className="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800 cursor-pointer disabled:opacity-50"
               >
-                Salvar Rascunho
+                Configurar depois
               </button>
               <button
                 type="button"
-                disabled={savingMenu}
+                disabled={savingMenu || recebimentoMissing.length > 0}
                 onClick={() => handlePublish(true)}
-                className="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+                className="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {savingMenu ? 'Publicando...' : storeConfig.texts.publishButtonLabel}
               </button>

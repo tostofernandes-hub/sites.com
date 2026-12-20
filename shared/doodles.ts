@@ -886,6 +886,348 @@ const MOTIFS: Record<string, MotifDef> = {
       { tag: 'line', x1: 17, y1: 14, x2: 22, y2: 19 },
     ],
   },
+
+  // --- MEUS CARDÁPIOS: JAPONÊS (5 desenhos) ---
+  // Nigiri
+  nigiri: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M9 28C9 33.5 15 36 24 36C33 36 39 33.5 39 28C39 26 37.5 24 35.5 23.2H12.5C10.5 24 9 26 9 28Z' },
+      { tag: 'path', d: 'M7 22.5C9 15 16 12 24 12C32 12 39 15 41 22.5C41.6 24.8 39.2 26.8 36 26.5C32.5 26 28 24.5 24 24.5C20 24.5 15.5 26 12 26.5C8.8 26.8 6.4 24.8 7 22.5Z' },
+      { tag: 'path', d: 'M15 15.5C17 18.5 18 21.5 18 24.8' },
+      { tag: 'path', d: 'M22 12.6C23.6 16 24.4 19.6 24.4 24.2' },
+      { tag: 'path', d: 'M29.5 13.5C30.8 17 31.6 20.5 31.5 25' },
+    ],
+  },
+  // Tigela de lámen com hashi
+  ramenBowl: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M7 23H41C41 32 34 38 24 38C14 38 7 32 7 23Z' },
+      { tag: 'line', x1: 16, y1: 38, x2: 32, y2: 38 },
+      { tag: 'path', d: 'M17 38V41H31V38' },
+      { tag: 'path', d: 'M11 23C13 19.5 17 19.5 19 22.5C21 19 25 19 27 22.5C29 19.5 33 19.5 35 22.5' },
+      { tag: 'line', x1: 20, y1: 17, x2: 42, y2: 8 },
+      { tag: 'line', x1: 24, y1: 19, x2: 44, y2: 12 },
+      { tag: 'path', d: 'M14 14C12.5 12 15.5 10 14 7.5' },
+      { tag: 'path', d: 'M20 13C18.5 11 21.5 9 20 6.5' },
+    ],
+  },
+  // Onigiri
+  onigiri: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M24 9C27.5 9 39 27 40 33.5C40.6 37.2 37.5 39.5 33.5 39.5H14.5C10.5 39.5 7.4 37.2 8 33.5C9 27 20.5 9 24 9Z' },
+      { tag: 'path', d: 'M17 39.5V29.5C17 28.4 17.9 27.5 19 27.5H29C30.1 27.5 31 28.4 31 29.5V39.5' },
+      { tag: 'circle', cx: 20.5, cy: 19.5, r: 0.9 },
+      { tag: 'circle', cx: 26.8, cy: 21.2, r: 0.9 },
+      { tag: 'circle', cx: 24, cy: 16.5, r: 0.9 },
+    ],
+  },
+  // Camarão tempurá
+  tempuraShrimp: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M14 33C11 29 10 21 15 15C20 9.5 29 9.5 34.5 14C37.5 16.5 37.5 20.5 34.5 22C31.5 23.5 28 21.5 26.5 19C24 18 21 20 20.5 23.5C20 27 22.5 30 26 30.5L22.5 37L17.5 34.5L14 39L14 33Z' },
+      { tag: 'path', d: 'M15 21L18.5 23' },
+      { tag: 'path', d: 'M18 15.5L21 18.5' },
+      { tag: 'path', d: 'M24.5 12.2L26 16' },
+      { tag: 'circle', cx: 32.2, cy: 16.5, r: 1 },
+    ],
+  },
+  // Garrafa de saquê (+18)
+  sakeBottle18: {
+    viewBox: '0 0 50 50',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M14 11H22L20.5 17C20.5 19 27.5 22.5 27.5 30.5V39.5C27.5 41.2 26.2 42.5 24.5 42.5H11.5C9.8 42.5 8.5 41.2 8.5 39.5V30.5C8.5 22.5 15.5 19 15.5 17L14 11Z' },
+      { tag: 'path', d: 'M11 31H25' },
+      { tag: 'path', d: 'M31 35H41L39.5 42.5H32.5L31 35Z' },
+      { tag: 'circle', cx: 37, cy: 12, r: 9.5 },
+      { tag: 'line', x1: 30.5, y1: 12, x2: 33.7, y2: 12 },
+      { tag: 'line', x1: 32.1, y1: 10.4, x2: 32.1, y2: 13.6 },
+      { tag: 'line', x1: 36.2, y1: 9.2, x2: 36.2, y2: 14.8 },
+      { tag: 'line', x1: 35.1, y1: 10.1, x2: 36.2, y2: 9.2 },
+      { tag: 'circle', cx: 40.4, cy: 10.5, r: 1.5 },
+      { tag: 'circle', cx: 40.4, cy: 13.5, r: 1.65 },
+    ],
+  },
+
+  // --- MEUS CARDÁPIOS: BRASILEIRO (5 desenhos) ---
+  // Panela de feijoada
+  feijoadaPot: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M11 23H37C37 33 32 39 24 39C16 39 11 33 11 23Z' },
+      { tag: 'path', d: 'M11 25H8C6.5 25 6.5 28.5 8 28.5H11.5' },
+      { tag: 'path', d: 'M37 25H40C41.5 25 41.5 28.5 40 28.5H36.5' },
+      { tag: 'path', d: 'M9 23C10 19.5 38 19.5 39 23' },
+      { tag: 'circle', cx: 20, cy: 20.5, r: 1.6 },
+      { tag: 'circle', cx: 27, cy: 20.8, r: 1.6 },
+      { tag: 'path', d: 'M18 14.5C16.5 12 19.5 10 18 7.5' },
+      { tag: 'path', d: 'M24 14C22.5 11.5 25.5 9.5 24 7' },
+      { tag: 'path', d: 'M30 14.5C28.5 12 31.5 10 30 7.5' },
+    ],
+  },
+  // Pão de queijo
+  paoDeQueijo: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M9 32C9 21 15 14 24 14C33 14 39 21 39 32C39 35.5 35.5 37 24 37C12.5 37 9 35.5 9 32Z' },
+      { tag: 'path', d: 'M15 26C19 23.5 22 26.5 26 23.5' },
+      { tag: 'path', d: 'M25 27.5C28.5 26.5 31 28.5 34 26.5' },
+      { tag: 'circle', cx: 19, cy: 20, r: 1.2 },
+      { tag: 'circle', cx: 29, cy: 20.5, r: 1 },
+      { tag: 'circle', cx: 23.5, cy: 31.5, r: 1.1 },
+    ],
+  },
+  // Coxinha
+  coxinha: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M24 8C26.5 15 36.5 22 36.5 30.5C36.5 37 31 41 24 41C17 41 11.5 37 11.5 30.5C11.5 22 21.5 15 24 8Z' },
+      { tag: 'path', d: 'M18.5 31C19 34 21.2 35.8 24 36' },
+      { tag: 'circle', cx: 27.5, cy: 26, r: 1 },
+      { tag: 'circle', cx: 29.5, cy: 31.5, r: 0.9 },
+      { tag: 'circle', cx: 21.5, cy: 24, r: 0.8 },
+    ],
+  },
+  // Brigadeiro
+  brigadeiro: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M14 27C14 20.5 18.5 15.5 24 15.5C29.5 15.5 34 20.5 34 27' },
+      { tag: 'path', d: 'M11.5 27H36.5L33 40H15L11.5 27Z' },
+      { tag: 'line', x1: 18, y1: 27, x2: 20, y2: 40 },
+      { tag: 'line', x1: 24, y1: 27, x2: 24, y2: 40 },
+      { tag: 'line', x1: 30, y1: 27, x2: 28, y2: 40 },
+      { tag: 'line', x1: 20, y1: 21, x2: 22.5, y2: 19.5 },
+      { tag: 'line', x1: 25.5, y1: 22.5, x2: 28.5, y2: 21 },
+      { tag: 'line', x1: 23, y1: 17.5, x2: 25, y2: 18.5 },
+    ],
+  },
+  // Caipirinha (+18)
+  caipirinha18: {
+    viewBox: '0 0 50 50',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M10 18H29L26.5 42H12.5L10 18Z' },
+      { tag: 'line', x1: 11.2, y1: 24, x2: 27.8, y2: 24 },
+      { tag: 'path', d: 'M14 28H19V33H14V28Z' },
+      { tag: 'path', d: 'M20 33H25V38H20V33Z' },
+      { tag: 'path', d: 'M12.5 18C10 14.5 12 10 16.5 10C18.8 10 20.5 11.5 21 13.5' },
+      { tag: 'line', x1: 21, y1: 24, x2: 26, y2: 9 },
+      { tag: 'circle', cx: 37, cy: 12, r: 9.5 },
+      { tag: 'line', x1: 30.5, y1: 12, x2: 33.7, y2: 12 },
+      { tag: 'line', x1: 32.1, y1: 10.4, x2: 32.1, y2: 13.6 },
+      { tag: 'line', x1: 36.2, y1: 9.2, x2: 36.2, y2: 14.8 },
+      { tag: 'line', x1: 35.1, y1: 10.1, x2: 36.2, y2: 9.2 },
+      { tag: 'circle', cx: 40.4, cy: 10.5, r: 1.5 },
+      { tag: 'circle', cx: 40.4, cy: 13.5, r: 1.65 },
+    ],
+  },
+
+  // --- MEUS CARDÁPIOS: ÁRABE (5 desenhos) ---
+  // Espeto de shawarma
+  shawarmaSkewer: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'line', x1: 24, y1: 5, x2: 24, y2: 43 },
+      { tag: 'line', x1: 15, y1: 42, x2: 33, y2: 42 },
+      { tag: 'path', d: 'M12 14C16 11.5 32 11.5 36 14L31 35C27.5 37 20.5 37 17 35L12 14Z' },
+      { tag: 'path', d: 'M14 20C19 22 29 22 34 20' },
+      { tag: 'path', d: 'M15.5 26C20 27.8 28 27.8 32.5 26' },
+      { tag: 'path', d: 'M17 31.5C21 33 27 33 31 31.5' },
+    ],
+  },
+  // Tigela de homus com grão-de-bico
+  hummusBowl: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M7 24H41C41 33.5 33.5 39 24 39C14.5 39 7 33.5 7 24Z' },
+      { tag: 'path', d: 'M10 24C14 19 34 19 38 24' },
+      { tag: 'circle', cx: 20.5, cy: 20, r: 2.1 },
+      { tag: 'circle', cx: 26.5, cy: 19.5, r: 2.1 },
+      { tag: 'circle', cx: 23.5, cy: 16.2, r: 2 },
+      { tag: 'path', d: 'M15 29C20 31.5 28 31.5 33 29' },
+    ],
+  },
+  // Esfiha
+  esfiha: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M24 9L40 36.5H8L24 9Z' },
+      { tag: 'path', d: 'M24 16L33.5 32.5H14.5L24 16Z' },
+      { tag: 'circle', cx: 24, cy: 25, r: 1.2 },
+      { tag: 'circle', cx: 20.5, cy: 29, r: 1.1 },
+      { tag: 'circle', cx: 27.5, cy: 29, r: 1.1 },
+    ],
+  },
+  // Baklava
+  baklava: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M24 10L41 19L24 28L7 19L24 10Z' },
+      { tag: 'path', d: 'M7 19V30L24 39L41 30V19' },
+      { tag: 'line', x1: 24, y1: 28, x2: 24, y2: 39 },
+      { tag: 'path', d: 'M7 24.5L24 33.5L41 24.5' },
+      { tag: 'circle', cx: 24, cy: 18.5, r: 1.4 },
+      { tag: 'circle', cx: 19.5, cy: 19.5, r: 0.9 },
+      { tag: 'circle', cx: 28.5, cy: 19.5, r: 0.9 },
+    ],
+  },
+  // Bule de café árabe (Dallah)
+  arabicCoffeePot: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M20 13C20 10 22.5 8 24 6.5C25.5 8 28 10 28 13' },
+      { tag: 'path', d: 'M18 13H30L28 21C32.5 23.5 34.5 28 33.5 33.5C32.8 37.5 29.5 40 24 40C18.5 40 15.2 37.5 14.5 33.5C13.5 28 15.5 23.5 20 21L18 13Z' },
+      { tag: 'path', d: 'M15.5 28C11.5 25.5 8 21 6.5 15.5C9.5 18 13.5 19.5 18.2 20.5' },
+      { tag: 'path', d: 'M29.5 16C36 15.5 40 20 39 27C38.5 30.5 36.5 32.5 33.5 33' },
+      { tag: 'line', x1: 16.5, y1: 40, x2: 31.5, y2: 40 },
+    ],
+  },
+
+  // --- MEUS CARDÁPIOS: NEUTRO (5 desenhos) ---
+  // Prato com talheres
+  plateCutlery: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'circle', cx: 24, cy: 24, r: 12 },
+      { tag: 'circle', cx: 24, cy: 24, r: 7.5 },
+      { tag: 'line', x1: 6.5, y1: 11, x2: 6.5, y2: 37 },
+      { tag: 'path', d: 'M4.5 11V18C4.5 20 8.5 20 8.5 18V11' },
+      { tag: 'line', x1: 41.5, y1: 11, x2: 41.5, y2: 37 },
+      { tag: 'path', d: 'M41.5 11C43.5 13 43.5 20 41.5 22.5' },
+    ],
+  },
+  // Xícara de café
+  coffeeCup: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M11 21H33V29C33 34.5 28.5 38 22 38C15.5 38 11 34.5 11 29V21Z' },
+      { tag: 'path', d: 'M33 23.5H36.5C39 23.5 40.5 25.2 40.5 27.5C40.5 29.8 39 31.5 36.5 31.5H32.5' },
+      { tag: 'line', x1: 8, y1: 41, x2: 36, y2: 41 },
+      { tag: 'path', d: 'M17.5 16C16 13.5 19 11.5 17.5 9' },
+      { tag: 'path', d: 'M24.5 16C23 13.5 26 11.5 24.5 9' },
+    ],
+  },
+  // Taça de vinho (+18)
+  wineGlass18: {
+    viewBox: '0 0 50 50',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M11 10H26L25 20.5C24.5 25.5 21.8 28.5 18.5 28.5C15.2 28.5 12.5 25.5 12 20.5L11 10Z' },
+      { tag: 'path', d: 'M12 19.5C14.5 18 22.5 21 25 19.5' },
+      { tag: 'line', x1: 18.5, y1: 28.5, x2: 18.5, y2: 41.5 },
+      { tag: 'line', x1: 12, y1: 41.5, x2: 25, y2: 41.5 },
+      { tag: 'circle', cx: 37, cy: 12, r: 9.5 },
+      { tag: 'line', x1: 30.5, y1: 12, x2: 33.7, y2: 12 },
+      { tag: 'line', x1: 32.1, y1: 10.4, x2: 32.1, y2: 13.6 },
+      { tag: 'line', x1: 36.2, y1: 9.2, x2: 36.2, y2: 14.8 },
+      { tag: 'line', x1: 35.1, y1: 10.1, x2: 36.2, y2: 9.2 },
+      { tag: 'circle', cx: 40.4, cy: 10.5, r: 1.5 },
+      { tag: 'circle', cx: 40.4, cy: 13.5, r: 1.65 },
+    ],
+  },
+  // Fatia de bolo
+  cakeSlice: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M9 24L39 14V37H9V24Z' },
+      { tag: 'path', d: 'M9 24H39' },
+      { tag: 'path', d: 'M9 30.5H39' },
+      { tag: 'circle', cx: 29, cy: 12, r: 3.2 },
+      { tag: 'path', d: 'M29 8.8C29.5 6.5 31 5.5 33 5.5' },
+    ],
+  },
+  // Folhas de salada
+  saladLeaves: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M24 40C16 32 16 17 24 8C32 17 32 32 24 40Z' },
+      { tag: 'line', x1: 24, y1: 13, x2: 24, y2: 40 },
+      { tag: 'path', d: 'M24 40C13 38 7 29 9 20C15 21 20.5 26 22.5 33' },
+      { tag: 'path', d: 'M24 40C35 38 41 29 39 20C33 21 27.5 26 25.5 33' },
+    ],
+  },
+
+  // --- MEUS CARDÁPIOS: BAR/HAMBURGUERIA (5 desenhos; reutiliza burger) ---
+  // Batata frita
+  fries: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M12 22H36L33 41H15L12 22Z' },
+      { tag: 'path', d: 'M16 22C18 25.5 30 25.5 32 22' },
+      { tag: 'path', d: 'M14 22L12.5 11H16.5L17.5 22' },
+      { tag: 'path', d: 'M19 22L19.5 7.5H23.5L23 22' },
+      { tag: 'path', d: 'M24.5 22L25.5 9.5H29.5L28 22' },
+      { tag: 'path', d: 'M30 22L32 12H36L33.5 22' },
+    ],
+  },
+  // Caneca de chopp (+18)
+  beerMug18: {
+    viewBox: '0 0 50 50',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M8 18H27V39.5C27 41.2 25.7 42.5 24 42.5H11C9.3 42.5 8 41.2 8 39.5V18Z' },
+      { tag: 'path', d: 'M27 22.5H30.5C32.5 22.5 34 24 34 26V33C34 35 32.5 36.5 30.5 36.5H27' },
+      { tag: 'path', d: 'M7 18C7 14 10 12 13 13C14.5 9.5 20.5 9.5 22 13C25.5 12 28 14 28 18' },
+      { tag: 'line', x1: 13.5, y1: 23, x2: 13.5, y2: 37.5 },
+      { tag: 'line', x1: 18, y1: 23, x2: 18, y2: 37.5 },
+      { tag: 'line', x1: 22.5, y1: 23, x2: 22.5, y2: 37.5 },
+      { tag: 'circle', cx: 38.5, cy: 11.5, r: 9.2 },
+      { tag: 'line', x1: 32.1, y1: 11.5, x2: 35.1, y2: 11.5 },
+      { tag: 'line', x1: 33.6, y1: 10, x2: 33.6, y2: 13 },
+      { tag: 'line', x1: 37.7, y1: 8.8, x2: 37.7, y2: 14.2 },
+      { tag: 'line', x1: 36.6, y1: 9.7, x2: 37.7, y2: 8.8 },
+      { tag: 'circle', cx: 41.8, cy: 10.1, r: 1.45 },
+      { tag: 'circle', cx: 41.8, cy: 13, r: 1.6 },
+    ],
+  },
+  // Cachorro-quente
+  hotDog: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M7 29.5L29.5 7C33.5 3 40 9.5 36 13.5L13.5 36C9.5 40 3 33.5 7 29.5Z' },
+      { tag: 'path', d: 'M12 29L29 12C31.5 9.5 35.5 13.5 33 16L16 33C13.5 35.5 9.5 31.5 12 29Z' },
+      { tag: 'path', d: 'M14 29C15.5 25 18.5 28 20 24C21.5 20 24.5 23 26 19C27.5 15 30.5 18 32 14' },
+    ],
+  },
+  // Tampinha de cerveja (+18)
+  beerCap18: {
+    viewBox: '0 0 48 48',
+    strokeWidth: 2,
+    primitives: [
+      { tag: 'path', d: 'M24 6L27.5 8.5L31.8 7.6L33.8 11.4L38.1 12.6L38.2 17L41.5 19.8L39.6 23.8L41.5 27.8L38.2 30.6L38.1 35L33.8 36.2L31.8 40L27.5 39.1L24 41.6L20.5 39.1L16.2 40L14.2 36.2L9.9 35L9.8 30.6L6.5 27.8L8.4 23.8L6.5 19.8L9.8 17L9.9 12.6L14.2 11.4L16.2 7.6L20.5 8.5L24 6Z' },
+      { tag: 'circle', cx: 24, cy: 23.8, r: 12 },
+      { tag: 'line', x1: 15.2, y1: 23.8, x2: 19.8, y2: 23.8 },
+      { tag: 'line', x1: 17.5, y1: 21.5, x2: 17.5, y2: 26.1 },
+      { tag: 'line', x1: 23.2, y1: 19.8, x2: 23.2, y2: 27.8 },
+      { tag: 'line', x1: 21.6, y1: 21.1, x2: 23.2, y2: 19.8 },
+      { tag: 'circle', cx: 29.2, cy: 21.8, r: 2 },
+      { tag: 'circle', cx: 29.2, cy: 25.8, r: 2.2 },
+    ],
+  },
 };
 
 type MotifKey = keyof typeof MOTIFS;
@@ -1121,6 +1463,146 @@ function resolveStoreMotifPool(
   };
 }
 
+/**
+ * Detecta se um item é bebida alcoólica (excluindo explícitos "sem álcool" / "zero álcool"
+ * e usos puramente culinários como "molho de vinho" / "redução de vinho").
+ */
+export function isAlcoholicItem(rawText: string): boolean {
+  const norm = normalizeText(rawText);
+  if (!norm) return false;
+  if (/\b(sem alcool|zero alcool|nao alcoolic[oa]|0,?0%\s*alcool|0,?0%)\b/.test(norm)) {
+    return false;
+  }
+  const culinaryStripped = norm.replace(
+    /\b(ao molho de vinho|molho de vinho|reducao de vinho|ao vinho|molho de cerveja|massa de cerveja|flambad[oa] (?:no|na|com) \w+|geleia de vinho|calda de vinho)\b/g,
+    ''
+  );
+  const alcoholPattern =
+    /\b(alcool|alcoolic[oa]|cerveja|chope|chopp|vinho|vinhos|prosecco|espumante|champagne|cachaca|caipirinha|caipiroska|vodka|whisky|whiskey|bourbon|scotch|gin|tequila|rum|saque|sake|junmai|daiginjo|soju|arak|negroni|mojito|margarita|aperol|spritz|martini|boulevardier|highball|licor|conhaque|brandy|aguardente|fernet|campari|vermute|sidra|ipa|pilsen|lager|stout|weiss)\b/;
+  return alcoholPattern.test(culinaryStripped);
+}
+
+const FOOD_MODEL_MOTIFS: Record<DoodleThemeKey, MotifKey[]> = {
+  japones: ['nigiri', 'ramenBowl', 'onigiri', 'tempuraShrimp', 'sakeBottle18'],
+  brasileiro: ['feijoadaPot', 'paoDeQueijo', 'coxinha', 'brigadeiro', 'caipirinha18'],
+  arabe: ['shawarmaSkewer', 'hummusBowl', 'esfiha', 'baklava', 'arabicCoffeePot'],
+  neutro: ['plateCutlery', 'coffeeCup', 'wineGlass18', 'cakeSlice', 'saladLeaves'],
+  'bar-hamburgueria': ['burger', 'fries', 'beerMug18', 'hotDog', 'beerCap18'],
+};
+
+const ALCOHOL_MOTIF_BY_THEME: Record<DoodleThemeKey, MotifKey> = {
+  japones: 'sakeBottle18',
+  brasileiro: 'caipirinha18',
+  arabe: 'alcoholWarning',
+  neutro: 'wineGlass18',
+  'bar-hamburgueria': 'beerMug18',
+};
+
+function isPlus18Motif(motif: MotifKey): boolean {
+  return (
+    motif === 'alcoholWarning' ||
+    motif === 'sakeBottle18' ||
+    motif === 'caipirinha18' ||
+    motif === 'wineGlass18' ||
+    motif === 'beerMug18' ||
+    motif === 'beerCap18'
+  );
+}
+
+function resolveFoodMotifByTheme(
+  text: string,
+  catText: string,
+  theme: DoodleThemeKey,
+  rng: () => number
+): MotifPool {
+  const combined = `${text} ${catText}`;
+  const isAlcoholic = isAlcoholicItem(text);
+  const all = FOOD_MODEL_MOTIFS[theme] ?? FOOD_MODEL_MOTIFS.neutro;
+
+  if (isAlcoholic) {
+    let alcMotif: MotifKey = ALCOHOL_MOTIF_BY_THEME[theme] ?? 'alcoholWarning';
+    if (theme === 'bar-hamburgueria' && /\b(garrafa|tampinha|long neck|lata|cerveja|ipa|pilsen|lager|stout|weiss)\b/.test(text)) {
+      alcMotif = /\b(chope|chopp|caneca|draft)\b/.test(text) ? 'beerMug18' : 'beerCap18';
+    }
+    const others = all.filter((k) => k !== alcMotif);
+    return {
+      primaryMotif: alcMotif,
+      bgs: [alcMotif],
+      edges: [alcMotif, ...shuffleWithRng(others, rng)],
+      forceAlcoholEdge: true,
+    };
+  }
+
+  let primary: MotifKey | null = null;
+
+  if (theme === 'japones') {
+    if (/\b(ramen|lamen|udon|soba|missoshiro|sopa|caldo|yakisoba)\b/.test(combined)) {
+      primary = 'ramenBowl';
+    } else if (/\b(tempura|camarao|empanado|crocante|ebiten)\b/.test(combined)) {
+      primary = 'tempuraShrimp';
+    } else if (/\b(onigiri|bolinho de arroz|nori|arroz)\b/.test(combined)) {
+      primary = 'onigiri';
+    } else if (/\b(saque|sake|drink|coquetel|cha|suco|bebida)\b/.test(combined)) {
+      primary = isAlcoholicItem(combined) ? 'sakeBottle18' : 'ramenBowl';
+    } else if (/\b(nigiri|sushi|sashimi|salmao|atum|peixe|temaki|uramaki|carpaccio|tartar|ususukuri|poke|combinado)\b/.test(combined)) {
+      primary = 'nigiri';
+    }
+  } else if (theme === 'brasileiro') {
+    if (/\b(feijoada|feijao|caldo|moqueca|ensopado|picadinho|cupim|baiao|tutu|panelinha)\b/.test(combined)) {
+      primary = 'feijoadaPot';
+    } else if (/\b(pao de queijo|queijo|biscoito|chipa|tapioca)\b/.test(combined)) {
+      primary = 'paoDeQueijo';
+    } else if (/\b(coxinha|bolinho|pastel|risole|salgado|croquete|dadinho)\b/.test(combined)) {
+      primary = 'coxinha';
+    } else if (/\b(brigadeiro|pudim|quindim|doce|sobremesa|bolo|torta|mousse|pav[eê]|brownie)\b/.test(combined)) {
+      primary = 'brigadeiro';
+    } else if (/\b(caipirinha|limao|maracuja)\b/.test(combined) && isAlcoholic) {
+      primary = 'caipirinha18';
+    }
+  } else if (theme === 'arabe') {
+    if (/\b(shawarma|espeto|kafta|kebab|michui|churrasco|grelha|brasa|cordeiro)\b/.test(combined)) {
+      primary = 'shawarmaSkewer';
+    } else if (/\b(homus|hummus|grao de bico|babaganuche|babaganoush|coalhada|tahine|pasta|mezze|mezzes)\b/.test(combined)) {
+      primary = 'hummusBowl';
+    } else if (/\b(esfiha|esfirra|kibe|quibe|forno|pita|pao sirio)\b/.test(combined)) {
+      primary = 'esfiha';
+    } else if (/\b(baklava|malabie|pistache|damasco|doce|sobremesa|halawa)\b/.test(combined)) {
+      primary = 'baklava';
+    } else if (/\b(cafe|cha|hortela|limonada|bule|bebida|infusao|cardamomo)\b/.test(combined)) {
+      primary = 'arabicCoffeePot';
+    }
+  } else if (theme === 'neutro') {
+    if (/\b(cafe|expresso|espresso|cappuccino|latte|mocha|cha|infusao|bule)\b/.test(combined)) {
+      primary = 'coffeeCup';
+    } else if (/\b(bolo|torta|pudim|doce|sobremesa|tiramisu|brownie|cheesecake|mousse|tartine doce|folhado doce)\b/.test(combined)) {
+      primary = 'cakeSlice';
+    } else if (/\b(salada|folha|folhas|verde|rucula|alface|legumes|vegetariano|vegano|ceviche|aspargos|ervas)\b/.test(combined)) {
+      primary = 'saladLeaves';
+    } else if (/\b(prato|bife|chorizo|file|carne|peixe|massa|risoto|carpaccio|jantar|almoco|espeto|croquete)\b/.test(combined)) {
+      primary = 'plateCutlery';
+    }
+  } else {
+    // bar-hamburgueria
+    if (/\b(burger|hamburguer|cheeseburger|smash|x-bacon|x-salada|blend|brioche)\b/.test(combined)) {
+      primary = 'burger';
+    } else if (/\b(batata|frita|fritas|fries|porcao|pastel|bolinho|crocante|anel de cebola|nugget)\b/.test(combined)) {
+      primary = 'fries';
+    } else if (/\b(cachorro|hot dog|hotdog|salsicha|dogao|sanduiche)\b/.test(combined)) {
+      primary = 'hotDog';
+    }
+  }
+
+  // Sem correspondência: sorteia entre os 5 do próprio modelo (evitando +18 em item NÃO alcoólico)
+  const nonAlcPool = all.filter((k) => !isPlus18Motif(k));
+  const chosen = primary ?? pickFrom(nonAlcPool.length > 0 ? nonAlcPool : all, rng);
+  const candidateEdges = (nonAlcPool.length >= 2 ? nonAlcPool : all).filter((k) => k !== chosen);
+  return {
+    primaryMotif: chosen,
+    bgs: [chosen],
+    edges: shuffleWithRng(candidateEdges.length > 0 ? candidateEdges : all, rng),
+  };
+}
+
 function resolveMotifPool(
   text: string,
   catText: string,
@@ -1132,227 +1614,8 @@ function resolveMotifPool(
   if (storeType !== 'food') {
     return resolveStoreMotifPool(text, catText, storeType, rng);
   }
-  // 1. Álcool (com proteção contra "sem álcool" / "zero álcool")
-  const explicitlyNonAlcoholic = /\b(sem alcool|zero alcool|nao alcoolic[oa]|0,?0%\s*alcool)\b/.test(text);
-  const alcoholPattern =
-    /\b(alcool|alcoolic[oa]|cerveja|chope|chopp|vinho|vinhos|prosecco|espumante|champagne|cachaca|caipirinha|caipiroska|vodka|whisky|whiskey|bourbon|scotch|gin|tequila|rum|saque|sake|junmai|daiginjo|soju|negroni|mojito|margarita|aperol|spritz|martini|boulevardier|highball|licor|conhaque|brandy|aguardente|fernet|campari|vermute|sidra|ipa|pilsen|lager|stout|weiss)\b/;
-  const isAlcoholic = !explicitlyNonAlcoholic && alcoholPattern.test(text);
-
-  // 2. Bebidas
-  const textWithoutButterBottle = text.replace(/\bmanteiga de garrafa\b/g, '');
-  const hasCopo = /\bcopo(s)?\b/.test(text);
-  const hasGarrafa = /\b(garrafa(s)?|long neck|600\s?ml|750\s?ml|1\s?litro)\b/.test(textWithoutButterBottle);
-  const hasLata = /\b(lata(s)?|latinha(s)?|350\s?ml|310\s?ml|269\s?ml)\b/.test(text);
-  const hasWineCup = /\b(taca(s)?|vinho|vinhos|saque|sake|espumante|prosecco|champagne)\b/.test(text);
-  const hasCocktail = /\b(coquetel|drink|negroni|mojito|margarita|aperol|spritz|martini|gin|caipirinha|caipiroska)\b/.test(text);
-  const hasGeneralDrink =
-    /\b(suco|refrigerante|refri|limonada|agua|tonica|tonic|cha gelado|milkshake|soda|chope|chopp|cerveja|highball|vodka)\b/.test(
-      text
-    );
-
-  if (isAlcoholic) {
-    return {
-      primaryMotif: 'alcoholWarning',
-      bgs: hasCocktail
-        ? ['cocktailCitrus', 'alcoholWarning', 'wineCombo']
-        : hasLata
-          ? ['can', 'alcoholWarning', 'wineCombo']
-          : ['alcoholWarning', 'wineCombo', 'bottle'],
-      edges: [
-        'alcoholWarning',
-        hasLata ? 'can' : hasGarrafa ? 'bottle' : hasWineCup ? 'wineglass' : 'citrus',
-        hasCocktail ? 'citrus' : 'sparkle',
-        'glass',
-      ],
-      forceAlcoholEdge: true,
-    };
-  }
-
-  if (hasLata || hasGarrafa || hasCopo || hasWineCup || hasCocktail || hasGeneralDrink) {
-    return {
-      bgs: hasCocktail ? ['cocktailCitrus', 'glass'] : hasLata ? ['can', 'glass'] : ['glass', 'citrus'],
-      edges: [hasLata ? 'can' : hasGarrafa ? 'bottle' : 'glass', 'citrus', 'leaf', 'sparkle'],
-    };
-  }
-
-  // 3. Pratos específicos por palavras-chave
-  if (/\b(feijoada|feijao|feijoes|baiao de dois|tutu|feijao tropeiro)\b/.test(text)) {
-    return {
-      primaryMotif: 'bean',
-      bgs: ['bean', 'cutlery'],
-      edges: ['bean', 'chili', 'leaf', 'citrus'],
-    };
-  }
-
-  if (/\b(homus|hummus|falafel|grao de bico|tahine)\b/.test(text)) {
-    return {
-      primaryMotif: 'chickpea',
-      bgs: ['chickpea', 'olive'],
-      edges: ['chickpea', 'olive', 'spice', 'crescentMoon'],
-    };
-  }
-
-  if (/\b(shawarma|espeto|espetinho|kafta|michui|kebab|robata|yakitori)\b/.test(text)) {
-    return {
-      primaryMotif: 'skewer',
-      bgs: ['skewer', 'smoke', 'steakBoard'],
-      edges: ['skewer', 'smoke', 'chili', 'spice', 'star'],
-    };
-  }
-
-  if (/\b(sushi|sashimi|temaki|nigiri|uramaki|hossomaki|hot roll|combinado|poke)\b/.test(text)) {
-    return {
-      primaryMotif: 'fish',
-      bgs: ['fish', 'sushiPlatter', 'sakura'],
-      edges: ['fish', 'sakura', 'chopsticks', 'waves', 'sparkle'],
-    };
-  }
-
-  if (/\b(salmao|atum|peixe|tilapia|robalo|bacalhau|truta|pirarucu|dourado|anchova|sardinha|pescado|ceviche|moqueca)\b/.test(text)) {
-    return {
-      primaryMotif: 'fish',
-      bgs: ['fish', 'waves'],
-      edges: ['fish', theme === 'japones' ? 'sakura' : 'citrus', 'waves', 'leaf'],
-    };
-  }
-
-  if (/\b(ramen|lamen|udon|yakisoba|gyoza|guioza|harumaki|sakura|cerejeira|matcha|motchi|mochi|misso|missoshiro|tofu|teriyaki|karaage|nasu)\b/.test(text)) {
-    return {
-      primaryMotif: 'chopsticks',
-      bgs: ['sakura', 'chopsticks', 'sushiPlatter'],
-      edges: ['sakura', 'chopsticks', 'sparkle', 'leaf'],
-    };
-  }
-
-  if (/\bcarpaccio\b/.test(text)) {
-    return { bgs: ['carpaccio', 'olive'], edges: ['olive', 'citrus', 'sparkle', 'leaf'] };
-  }
-
-  if (/\b(burrata|bufala|mussarela de bufala|brie|camembert|fondue)\b/.test(text)) {
-    return { bgs: ['burrata', 'cheese'], edges: ['olive', 'leaf', 'sparkle', 'bruschetta'] };
-  }
-
-  if (/\b(bruschetta|crostini|focaccia|ciabatta|torrada|pao italiano|baguete|couvert|pita|pao sirio)\b/.test(text)) {
-    return { bgs: ['bruschetta', 'olive'], edges: ['olive', 'spice', 'leaf', 'sparkle'] };
-  }
-
-  if (/\b(tabua de queijos|queijo|gorgonzola|parmesao|provolone)\b/.test(text) && !/\b(burger|hamburguer|pao de queijo|pastel|tapioca)\b/.test(text)) {
-    return { bgs: ['cheese', 'olive'], edges: ['cheese', 'olive', 'cutlery', 'sparkle'] };
-  }
-
-  if (/\b(camarao|polvo|lula|lagosta|lagostim|marisco)\b/.test(text)) {
-    return { bgs: ['shrimp', 'waves'], edges: ['shrimp', 'citrus', 'waves', 'spice'] };
-  }
-
-  if (/\b(esfiha|esfirra|kibe|quibe|baklava|halawa|zaatar|coalhada|babaganuche|babaganoush|tabule|charuto|arroz marroquino)\b/.test(text)) {
-    return {
-      bgs: ['teapot', 'star', 'crescentMoon', 'olive'],
-      edges: ['crescentMoon', 'spice', 'star', 'olive', 'snack'],
-    };
-  }
-
-  if (/\b(burger|hamburguer|cheeseburger|smash|x-bacon|x-salada|katsu sando|sanduiche)\b/.test(text)) {
-    return { bgs: ['burger', 'steakBoard'], edges: ['burger', 'smoke', 'chili', 'citrus', 'sparkle'] };
-  }
-
-  if (/\b(massa|espaguete|spaghetti|fettuccine|tagliatelle|penne|rigatoni|ravioli|lasanha|gnocchi|nhoque|carbonara|bolonhesa|risoto|risotto)\b/.test(text)) {
-    return { bgs: ['pastaFork', 'pasta'], edges: ['olive', 'leaf', 'spice', 'pasta'] };
-  }
-
-  if (/\b(pizza|calzone|margherita|pepperoni|quatro queijos)\b/.test(text)) {
-    return { bgs: ['pizza', 'olive'], edges: ['pizza', 'leaf', 'chili', 'olive'] };
-  }
-
-  if (/\b(pastel|empanada|bolinho|coxinha|croquete|croqueta|risole|dadinho)\b/.test(text)) {
-    return { bgs: ['snack', 'chili'], edges: ['snack', 'chili', 'smoke', 'citrus'] };
-  }
-
-  const hasBoneMeat = /\b(costela|osso|t-bone|tomahawk|bisteca|pernil|joelho|cordeiro|frango|sobrecoxa|coxa)\b/.test(text);
-  const hasGrillSmoke =
-    /\b(carne|churrasco|picanha|alcatra|maminha|cupim|contrafile|contra-file|file mignon|bife|steak|entrecote|ancho|chorizo|wagyu|grelhado|brasa|bacon|defumado|bafo|parrilla|suino|porco|pancetta|barriga)\b/.test(
-      text
-    );
-
-  if (hasBoneMeat) {
-    return { bgs: ['steakBoard', 'bone'], edges: ['bone', 'smoke', 'chili', 'spice'] };
-  }
-  if (hasGrillSmoke) {
-    return { bgs: ['steakBoard', 'smoke'], edges: ['smoke', 'skewer', 'spice', 'chili'] };
-  }
-
-  if (/\b(pudim|torta|bolo|tiramisu|petit gateau|brownie|cheesecake|brigadeiro|quindim|mousse|sorvete|gelato|pave|sobremesa)\b/.test(text)) {
-    return { bgs: ['dessert', 'sparkle'], edges: ['dessert', 'sparkle', 'coffee', 'leaf'] };
-  }
-
-  if (/\b(cafe|expresso|espresso|cappuccino|latte|macchiato|mocha|cha|hortela)\b/.test(text)) {
-    return { bgs: ['coffeeSet', 'coffee'], edges: ['coffee', 'spice', 'leaf', 'sparkle'] };
-  }
-
-  if (/\b(salada|rucula|alface|edamame|shiitake|legumes|palmito|vegano|vegetariano)\b/.test(text)) {
-    return { bgs: ['leaf', 'olive'], edges: ['leaf', 'olive', 'citrus', 'spice'] };
-  }
-
-  // 4. Fallback genérico variado por categoria / tema do modelo
-  if (/\b(bebida|drink|carta|vinho)\b/.test(catText) || icone === 'wine') {
-    return { bgs: ['wineCombo', 'glass'], edges: ['citrus', 'sparkle', 'leaf', 'wineglass'] };
-  }
-  if (/\b(sobremesa|doce)\b/.test(catText) || icone === 'cake') {
-    return { bgs: ['dessert', 'coffeeSet'], edges: ['sparkle', 'spice', 'coffee', 'leaf'] };
-  }
-
-  if (theme === 'japones') {
-    const pool = pickFrom(
-      [
-        { bgs: ['fish', 'sakura'] as MotifKey[], edges: ['sakura', 'chopsticks', 'waves', 'sparkle'] as MotifKey[] },
-        { bgs: ['sushiPlatter', 'waves'] as MotifKey[], edges: ['fish', 'chopsticks', 'sakura', 'citrus'] as MotifKey[] },
-        { bgs: ['chopsticks', 'fish'] as MotifKey[], edges: ['waves', 'sakura', 'sparkle', 'leaf'] as MotifKey[] },
-      ],
-      rng
-    );
-    return pool;
-  }
-
-  if (theme === 'brasileiro') {
-    return pickFrom(
-      [
-        { bgs: ['cutlery', 'bean'] as MotifKey[], edges: ['leaf', 'chili', 'citrus', 'bean'] as MotifKey[] },
-        { bgs: ['steakBoard', 'smoke'] as MotifKey[], edges: ['chili', 'citrus', 'spice', 'sparkle'] as MotifKey[] },
-        { bgs: ['snack', 'olive'] as MotifKey[], edges: ['leaf', 'citrus', 'spice', 'chili'] as MotifKey[] },
-      ],
-      rng
-    );
-  }
-
-  if (theme === 'arabe') {
-    return pickFrom(
-      [
-        { bgs: ['teapot', 'crescentMoon'] as MotifKey[], edges: ['crescentMoon', 'spice', 'olive', 'star'] as MotifKey[] },
-        { bgs: ['star', 'chickpea'] as MotifKey[], edges: ['star', 'olive', 'spice', 'crescentMoon'] as MotifKey[] },
-        { bgs: ['skewer', 'olive'] as MotifKey[], edges: ['skewer', 'chili', 'crescentMoon', 'sparkle'] as MotifKey[] },
-      ],
-      rng
-    );
-  }
-
-  if (theme === 'bar-hamburgueria') {
-    return pickFrom(
-      [
-        { bgs: ['burger', 'smoke'] as MotifKey[], edges: ['smoke', 'chili', 'citrus', 'sparkle'] as MotifKey[] },
-        { bgs: ['steakBoard', 'skewer'] as MotifKey[], edges: ['skewer', 'spice', 'chili', 'smoke'] as MotifKey[] },
-        { bgs: ['snack', 'chili'] as MotifKey[], edges: ['chili', 'citrus', 'smoke', 'sparkle'] as MotifKey[] },
-      ],
-      rng
-    );
-  }
-
-  return pickFrom(
-    [
-      { bgs: ['cutlery', 'olive'] as MotifKey[], edges: ['olive', 'citrus', 'sparkle', 'leaf'] as MotifKey[] },
-      { bgs: ['pastaFork', 'leaf'] as MotifKey[], edges: ['leaf', 'spice', 'waves', 'sparkle'] as MotifKey[] },
-      { bgs: ['coffeeSet', 'sparkle'] as MotifKey[], edges: ['citrus', 'olive', 'sparkle', 'leaf'] as MotifKey[] },
-    ],
-    rng
-  );
+  void icone;
+  return resolveFoodMotifByTheme(text, catText, theme, rng);
 }
 
 export interface ItemDoodleInput {
@@ -1392,22 +1655,16 @@ export function getItemDoodles(input: ItemDoodleInput): DoodlePlacement[] {
 
   const result: DoodlePlacement[] = [];
   let bgMotifChosen: MotifKey | null = null;
-  const isStoreDoodleStyle =
-    storeType === 'petshop' ||
-    storeType === 'roupas' ||
-    storeType === 'joias' ||
-    storeType === 'cosmeticos';
+  const isVisibleDoodleStyle = true;
 
   if (mode === 'fundo' || mode === 'ambos') {
-    const bgMotif = pool.primaryMotif && (mode === 'fundo' || isStoreDoodleStyle) ? pool.primaryMotif : pickFrom(pool.bgs, rng);
+    const bgMotif = pool.primaryMotif && (mode === 'fundo' || isVisibleDoodleStyle) ? pool.primaryMotif : pickFrom(pool.bgs, rng);
     bgMotifChosen = bgMotif;
     const bgPos = generateBgPosition(rng);
-    const bgSize = isStoreDoodleStyle ? Math.round(80 + rng() * 40) : Math.round(112 + rng() * 48);
+    const bgSize = Math.round(80 + rng() * 40);
     const bgRot = Math.round(rng() * 40 - 20);
-    const bgOpacity = isStoreDoodleStyle
-      ? Number((0.18 + rng() * 0.06).toFixed(2))
-      : Number(((isLight ? 0.14 : 0.15) + rng() * 0.06).toFixed(2));
-    const bgStroke = isStoreDoodleStyle ? 1.8 : Number((1.05 + rng() * 0.35).toFixed(2));
+    const bgOpacity = Number((0.18 + rng() * 0.06).toFixed(2));
+    const bgStroke = 1.8;
 
     result.push(
       makePlacement(`${idKey}-bg`, bgMotif, {
@@ -1415,22 +1672,22 @@ export function getItemDoodles(input: ItemDoodleInput): DoodlePlacement[] {
         sizePx: bgSize,
         rotateDeg: bgRot,
         opacity: bgOpacity,
-        tone: isStoreDoodleStyle ? 'primary' : tones[0],
+        tone: 'primary',
         zone: 'bg',
         strokeWidth: bgStroke,
-        isAlcoholWarning: bgMotif === 'alcoholWarning',
+        isAlcoholWarning: isPlus18Motif(bgMotif),
       })
     );
   }
 
   if (mode === 'fora' || mode === 'ambos') {
-    const edgeCount = isStoreDoodleStyle ? 2 : mode === 'fora' ? (rng() < 0.48 ? 2 : 3) : 2;
+    const edgeCount = 2;
     const edgePositions = generateEdgePositions(edgeCount, input.theme, rng);
     const shuffledEdges = shuffleWithRng(pool.edges, rng);
 
     const chosenMotifs: MotifKey[] = [];
-    if (pool.forceAlcoholEdge) {
-      chosenMotifs.push('alcoholWarning');
+    if (pool.forceAlcoholEdge && pool.primaryMotif) {
+      chosenMotifs.push(pool.primaryMotif);
     } else if (pool.primaryMotif && bgMotifChosen !== pool.primaryMotif) {
       chosenMotifs.push(pool.primaryMotif);
     }
@@ -1447,17 +1704,11 @@ export function getItemDoodles(input: ItemDoodleInput): DoodlePlacement[] {
     for (let i = 0; i < edgeCount; i += 1) {
       const motif = chosenMotifs[i];
       const pos = edgePositions[i];
-      const isAlc = motif === 'alcoholWarning';
-      const sizePx = isStoreDoodleStyle
-        ? Math.round(28 + rng() * 12)
-        : isAlc
-          ? Math.round(34 + rng() * 8)
-          : Math.round(24 + rng() * 18);
+      const isAlc = isPlus18Motif(motif);
+      const sizePx = Math.round(28 + rng() * 12);
       const rotateDeg = isAlc ? Math.round(rng() * 20 - 10) : Math.round(rng() * 50 - 25);
-      const opacity = isStoreDoodleStyle
-        ? Number((0.72 + rng() * 0.14).toFixed(2))
-        : Number(((isLight ? 0.62 : 0.7) + rng() * 0.14).toFixed(2));
-      const strokeWidth = isStoreDoodleStyle ? 2 : Number((1.15 + rng() * 0.35).toFixed(2));
+      const opacity = Number((0.72 + rng() * 0.14).toFixed(2));
+      const strokeWidth = 2;
 
       result.push(
         makePlacement(`${idKey}-edge-${i}`, motif, {
@@ -1465,7 +1716,7 @@ export function getItemDoodles(input: ItemDoodleInput): DoodlePlacement[] {
           sizePx,
           rotateDeg,
           opacity,
-          tone: isStoreDoodleStyle ? 'primary' : isAlc ? 'secondary' : tones[(i + 1) % tones.length],
+          tone: 'primary',
           zone: 'edge',
           strokeWidth,
           isAlcoholWarning: isAlc,
@@ -1474,6 +1725,8 @@ export function getItemDoodles(input: ItemDoodleInput): DoodlePlacement[] {
     }
   }
 
+  void isLight;
+  void tones;
   return result;
 }
 
@@ -1567,16 +1820,54 @@ export function getSectionDoodles(input: {
           : /\b(unha|unhas|esmalte)\b/.test(text)
             ? 'nailPolish'
             : 'drop';
-  } else if (/\b(bebida|saque|drink|chope|vinho|cerveja|coquetel)\b/.test(text) || input.icone === 'wine') {
-    motif = 'wineCombo';
-  } else if (/\b(fria|sashimi|peixe|mar|sushi|salmao)\b/.test(text) || input.icone === 'fish' || input.icone === 'snowflake') {
-    motif = input.theme === 'japones' ? 'sakura' : 'fish';
-  } else if (/\b(churrasco|brasa|robata|espeto|carne|burger|quente)\b/.test(text) || input.icone === 'beef' || input.icone === 'flame') {
-    motif = 'steakBoard';
-  } else if (/\b(sobremesa|doce)\b/.test(text) || input.icone === 'cake') {
-    motif = 'dessert';
+  } else if (input.theme === 'japones') {
+    motif = /\b(bebida|saque|drink|coquetel)\b/.test(text) || input.icone === 'wine'
+      ? 'sakeBottle18'
+      : /\b(ramen|lamen|udon|quente|brasa|robata)\b/.test(text) || input.icone === 'flame'
+        ? 'ramenBowl'
+        : /\b(tempura|camarao)\b/.test(text)
+          ? 'tempuraShrimp'
+          : /\b(onigiri|arroz)\b/.test(text)
+            ? 'onigiri'
+            : 'nigiri';
+  } else if (input.theme === 'brasileiro') {
+    motif = /\b(bebida|caipirinha|drink|chope|cerveja)\b/.test(text) || input.icone === 'wine'
+      ? 'caipirinha18'
+      : /\b(sobremesa|doce|brigadeiro|pudim)\b/.test(text) || input.icone === 'cake'
+        ? 'brigadeiro'
+        : /\b(petisco|salgado|coxinha|pastel|bolinho)\b/.test(text)
+          ? 'coxinha'
+          : /\b(queijo|pao)\b/.test(text)
+            ? 'paoDeQueijo'
+            : 'feijoadaPot';
   } else if (input.theme === 'arabe') {
-    motif = 'star';
+    motif = /\b(bebida|cafe|cha|drink)\b/.test(text) || input.icone === 'wine'
+      ? 'arabicCoffeePot'
+      : /\b(doce|sobremesa|baklava)\b/.test(text) || input.icone === 'cake'
+        ? 'baklava'
+        : /\b(forno|esfiha|kibe|pao)\b/.test(text)
+          ? 'esfiha'
+          : /\b(grelha|espeto|shawarma|kafta|brasa)\b/.test(text) || input.icone === 'flame'
+            ? 'shawarmaSkewer'
+            : 'hummusBowl';
+  } else if (input.theme === 'bar-hamburgueria') {
+    motif = /\b(chope|chopp|cerveja|drink|torneira|bebida)\b/.test(text) || input.icone === 'wine'
+      ? 'beerMug18'
+      : /\b(porcao|porcoes|batata|frita|dividir|petisco)\b/.test(text)
+        ? 'fries'
+        : /\b(hot dog|cachorro)\b/.test(text)
+          ? 'hotDog'
+          : 'burger';
+  } else {
+    motif = /\b(vinho|drink|bebida|taca)\b/.test(text) || input.icone === 'wine'
+      ? 'wineGlass18'
+      : /\b(cafe|cha)\b/.test(text) || input.icone === 'coffee'
+        ? 'coffeeCup'
+        : /\b(doce|sobremesa|bolo)\b/.test(text) || input.icone === 'cake'
+          ? 'cakeSlice'
+          : /\b(salada|verde|leve|entrada)\b/.test(text) || input.icone === 'salad'
+            ? 'saladLeaves'
+            : 'plateCutlery';
   }
 
   return [

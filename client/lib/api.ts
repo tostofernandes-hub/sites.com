@@ -3,7 +3,7 @@
  * Cliente HTTP tipado para comunicação com a API MenuForge.
  * O token Bearer permanece exclusivamente em memória de sessão (sem localStorage).
  */
-import type { AuthUser, FullMenu, ImageMode, MenuCategory, MenuSummary, SiteThemeOverrides, StockPhotoOption, StoreType, ThemeModel } from '../types.ts';
+import type { AuthUser, FullMenu, ImageMode, MenuCategory, MenuSummary, SiteThemeOverrides, StockPhotoOption, StoreRecebimento, StoreType, ThemeModel } from '../types.ts';
 
 let authToken: string | null = null;
 
@@ -127,6 +127,7 @@ export const api = {
     theme?: SiteThemeOverrides;
     modo_imagem: ImageMode;
     reviewsEnabled?: boolean;
+    recebimento?: StoreRecebimento;
     publicado: boolean;
     categorias: MenuCategory[];
   }) =>
@@ -149,6 +150,7 @@ export const api = {
       theme: SiteThemeOverrides | null;
       modo_imagem: ImageMode;
       reviewsEnabled: boolean;
+      recebimento: StoreRecebimento;
       publicado: boolean;
     }>
   ) =>

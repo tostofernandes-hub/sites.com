@@ -50,6 +50,7 @@ import {
 import { useFirebaseAuth } from '../lib/FirebaseProvider.tsx';
 import { getAdminVisitsBatch } from '../lib/siteAnalytics.ts';
 import type { StoreType } from '../types.ts';
+import { ConfigCheckPanel } from './ConfigCheckPanel.tsx';
 
 const TYPE_LABELS: Record<StoreType, string> = {
   food: 'Cardápio',
@@ -133,6 +134,7 @@ export function AdminPanel() {
   const [todayTotalWrites, setTodayTotalWrites] = useState(0);
   const [sitesSort, setSitesSort] = useState<'recent' | 'visits'>('recent');
   const [agendasSort, setAgendasSort] = useState<'recent' | 'visits'>('recent');
+  const [adminTab, setAdminTab] = useState<'geral' | 'config'>('geral');
 
   const loadEmailsAndCounters = useCallback(async () => {
     setLoadingEmails(true);
@@ -442,24 +444,55 @@ export function AdminPanel() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            void loadEmailsAndCounters();
-            void loadSitesPage(currentCursor, appliedOwnerFilter, typeFilter);
-            void loadAgendasPage(agendaCurrentCursor);
-            void loadVisitsForCurrentLists(
-              sites.map((s) => s.slug),
-              agendas.map((a) => a.slug),
-              true
-            );
-          }}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer self-start sm:self-auto"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Atualizar painel</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setAdminTab('geral')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
+              adminTab === 'geral'
+                ? 'bg-slate-900 text-white'
+                : 'border border-slate-200 bg-white hover:bg-slate-50 text-slate-800'
+            }`}
+          >
+            Painel
+          </button>
+          <button
+            type="button"
+            onClick={() => setAdminTab('config')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
+              adminTab === 'config'
+                ? 'bg-slate-900 text-white'
+                : 'border border-slate-200 bg-white hover:bg-slate-50 text-slate-800'
+            }`}
+          >
+            Verificar configuração
+          </button>
+          {adminTab === 'geral' && (
+            <button
+              type="button"
+              onClick={() => {
+                void loadEmailsAndCounters();
+                void loadSitesPage(currentCursor, appliedOwnerFilter, typeFilter);
+                void loadAgendasPage(agendaCurrentCursor);
+                void loadVisitsForCurrentLists(
+                  sites.map((s) => s.slug),
+                  agendas.map((a) => a.slug),
+                  true
+                );
+              }}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Atualizar painel</span>
+            </button>
+          )}
+        </div>
       </div>
+
+      {adminTab === 'config' ? (
+        <ConfigCheckPanel />
+      ) : (
+        <>
 
       {errorMsg && (
         <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
@@ -1041,6 +1074,8 @@ export function AdminPanel() {
           </div>
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 }

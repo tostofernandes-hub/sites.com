@@ -10,15 +10,18 @@ import {
   Check,
   Eye,
   EyeOff,
+  FileArchive,
   Globe,
   ImageOff,
   Images,
   Loader2,
+  Package,
   Palette,
   Plus,
   RefreshCw,
   Search,
   ShoppingBag,
+  Star,
   Trash2,
   Upload,
   Utensils,
@@ -65,19 +68,28 @@ import {
   type StockPhotoOption,
   type ThemeModel,
 } from '../types.ts';
+import {
+  getRecebimentoPublishMissing,
+  resolveStoreRecebimento,
+  type StoreRecebimento,
+} from '../../shared/storeOrders.ts';
 import { getDefaultThemeColors, getStoreConfig, resolveStoreVisualModel } from '../../shared/storeTypes.ts';
 import { PublishModal } from './PublishModal.tsx';
+import { SiteReviewsModerationTab } from './SiteReviewsModerationTab.tsx';
 import { SiteStatsTab } from './SiteStatsTab.tsx';
+import { StoreOrdersTab } from './StoreOrdersTab.tsx';
+import { StorePaymentSettingsCard } from './StorePaymentSettingsCard.tsx';
 import { ThemeCustomizerDrawer } from './ThemeCustomizerDrawer.tsx';
 
 interface MenuEditorProps {
   menu: FullMenu;
   onMenuUpdated: (updated: FullMenu) => void;
   onOpenPreview: () => void;
+  onOpenSelfHost?: () => void;
   onBack: () => void;
 }
 
-export function MenuEditor({ menu, onMenuUpdated, onOpenPreview, onBack }: MenuEditorProps) {
+export function MenuEditor({ menu, onMenuUpdated, onOpenPreview, onOpenSelfHost, onBack }: MenuEditorProps) {
   const { firebaseUser, isAuthenticated } = useFirebaseAuth();
   const isFirestoreMenu = isAuthenticated && Boolean(firebaseUser) && typeof menu.id === 'string';
   const storeType = menu.store_type || 'food';
@@ -103,11 +115,15 @@ export function MenuEditor({ menu, onMenuUpdated, onOpenPreview, onBack }: MenuE
   const [giftWrapPriceInput, setGiftWrapPriceInput] = useState(
     typeof menu.giftWrapPrice === 'number' ? String(menu.giftWrapPrice) : ''
   );
+  const [recebimento, setRecebimento] = useState<StoreRecebimento>(() =>
+    resolveStoreRecebimento(menu.recebimento, menu.paymentConfig)
+  );
+  const recebimentoMissing = storeConfig.isStore ? getRecebimentoPublishMissing(recebimento) : [];
   const [publicado, setPublicado] = useState(Boolean(menu.publicado));
   const [customTheme, setCustomTheme] = useState<SiteThemeOverrides | undefined>(menu.theme);
   const [themeDrawerOpen, setThemeDrawerOpen] = useState(false);
   const [savingTheme, setSavingTheme] = useState(false);
-  const [editorTab, setEditorTab] = useState<'editor' | 'estatisticas'>('editor');
+  const [editorTab, setEditorTab] = useState<'editor' | 'pedidos' | 'estatisticas' | 'avaliacoes'>('editor');
 
   const itemNamesById = useMemo(() => {
     const map: Record<string, string> = {};
@@ -268,6 +284,12 @@ export function MenuEditor({ menu, onMenuUpdated, onOpenPreview, onBack }: MenuE
   }
 
   async function handleOneClickPublish() {
+    if (storeConfig.isStore && recebimentoMissing.length > 0) {
+      const msg = `Falta: ${recebimentoMissing.join(', ')}`;
+      setPublishError(msg);
+      setStatusMsg(msg);
+      return;
+    }
     setPublishing(true);
     setPublishError(null);
     setPublishModalOpen(true);
@@ -342,17 +364,23 @@ export function MenuEditor({ menu, onMenuUpdated, onOpenPreview, onBack }: MenuE
         ...(storeType === 'joias'
           ? { giftWrapPrice: parsedGiftWrap !== null && Number.isFinite(parsedGiftWrap) ? parsedGiftWrap : null }
           : {}),
-        publicado,
+        ...(storeConfig.isStore ? { recebimento } : {}),
+        publicado: storeConfig.isStore && recebimentoMissing.length > 0 ? false : publicado,
       };
       const updated = isFirestoreMenu && firebaseUser
         ? await updateMenuInFirestore(firebaseUser.uid, String(menu.id), metaPayload)
         : (await api.updateMenu(Number(menu.id), metaPayload)).menu;
       onMenuUpdated(updated);
-      setStatusMsg(
-        storeConfig.isStore
-          ? 'Configurações da loja salvas e publicadas.'
-          : 'Configurações do cardápio salvas e publicadas.'
-      );
+      if (storeConfig.isStore && recebimentoMissing.length > 0) {
+        setPublicado(false);
+        setStatusMsg(`Configurações salvas como rascunho. Falta: ${recebimentoMissing.join(', ')}`);
+      } else {
+        setStatusMsg(
+          storeConfig.isStore
+            ? 'Configurações da loja salvas e publicadas.'
+            : 'Configurações do cardápio salvas e publicadas.'
+        );
+      }
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Erro ao salvar.');
     } finally {
@@ -674,9 +702,14 @@ export function MenuEditor({ menu, onMenuUpdated, onOpenPreview, onBack }: MenuE
           </button>
           <button
             type="button"
-            disabled={publishing || unpublishing}
+            disabled={publishing || unpublishing || (storeConfig.isStore && recebimentoMissing.length > 0)}
             onClick={() => void handleOneClickPublish()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+            title={
+              storeConfig.isStore && recebimentoMissing.length > 0
+                ? `Falta: ${recebimentoMissing.join(', ')}`
+                : undefined
+            }
+            className="inline-flex items-center gap-1.5 h-[36px] px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {publishing ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -693,6 +726,16 @@ export function MenuEditor({ menu, onMenuUpdated, onOpenPreview, onBack }: MenuE
                   : 'Publicar'}
             </span>
           </button>
+          {onOpenSelfHost && (
+            <button
+              type="button"
+              onClick={onOpenSelfHost}
+              className="inline-flex items-center gap-1.5 h-[36px] px-3.5 rounded-lg border-[1.5px] border-slate-900 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold cursor-pointer whitespace-nowrap"
+            >
+              <FileArchive className="w-3.5 h-3.5" />
+              <span>Publicar em outro lugar</span>
+            </button>
+          )}
           {Boolean(menu.publicado) && (
             <button
               type="button"
@@ -724,6 +767,20 @@ export function MenuEditor({ menu, onMenuUpdated, onOpenPreview, onBack }: MenuE
         >
           Editor
         </button>
+        {storeConfig.isStore && (
+          <button
+            type="button"
+            onClick={() => setEditorTab('pedidos')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+              editorTab === 'pedidos'
+                ? 'bg-slate-900 text-white'
+                : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <Package className="w-3.5 h-3.5" />
+            <span>Pedidos</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setEditorTab('estatisticas')}
@@ -736,9 +793,23 @@ export function MenuEditor({ menu, onMenuUpdated, onOpenPreview, onBack }: MenuE
           <BarChart3 className="w-3.5 h-3.5" />
           <span>Estatísticas</span>
         </button>
+        <button
+          type="button"
+          onClick={() => setEditorTab('avaliacoes')}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+            editorTab === 'avaliacoes'
+              ? 'bg-slate-900 text-white'
+              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          <Star className="w-3.5 h-3.5" />
+          <span>Avaliações</span>
+        </button>
       </div>
 
-      {editorTab === 'estatisticas' ? (
+      {editorTab === 'pedidos' && storeConfig.isStore ? (
+        <StoreOrdersTab slug={menu.slug} storeName={menu.nome_restaurante} />
+      ) : editorTab === 'estatisticas' ? (
         <SiteStatsTab
           slug={menu.slug}
           mode="menu"
@@ -747,8 +818,16 @@ export function MenuEditor({ menu, onMenuUpdated, onOpenPreview, onBack }: MenuE
           itemNamesById={itemNamesById}
           accentColor={customTheme?.accent || currentDefaultColors.accent}
         />
+      ) : editorTab === 'avaliacoes' ? (
+        <SiteReviewsModerationTab slug={menu.slug} itemNamesById={itemNamesById} />
       ) : (
         <>
+      {storeConfig.isStore && recebimentoMissing.length > 0 && (
+        <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">
+          Falta: {recebimentoMissing.join(', ')}
+        </div>
+      )}
+
       {statusMsg && (
         <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-800">
           {statusMsg}
@@ -962,6 +1041,25 @@ export function MenuEditor({ menu, onMenuUpdated, onOpenPreview, onBack }: MenuE
           </div>
         </div>
       </div>
+
+      {storeConfig.isStore && (
+        <div className="space-y-3">
+          <StorePaymentSettingsCard value={recebimento} onChange={setRecebimento} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold text-amber-800">
+              {recebimentoMissing.length > 0 ? `Falta: ${recebimentoMissing.join(', ')}` : ''}
+            </div>
+            <button
+              type="button"
+              disabled={savingMeta}
+              onClick={handleSaveMeta}
+              className="px-4 min-h-[40px] rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-60"
+            >
+              {savingMeta ? 'Salvando...' : 'Salvar configurações de recebimento'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Categorias & Itens (com troca de imagem pós-publicação) */}
       <div className="space-y-4">

@@ -118,6 +118,96 @@ service cloud.firestore {
         && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
+    function isValidStorePaymentConfig(data) {
+      return !('paymentConfig' in data)
+        || (
+          data.paymentConfig is map
+          && data.paymentConfig.keys().hasAll([
+            'whatsappEnabled', 'whatsappNumber', 'pixEnabled', 'pixKeyType',
+            'pixKey', 'pixReceiverName', 'pixCity'
+          ])
+          && data.paymentConfig.keys().hasOnly([
+            'whatsappEnabled', 'whatsappNumber', 'pixEnabled', 'pixKeyType',
+            'pixKey', 'pixReceiverName', 'pixCity'
+          ])
+          && data.paymentConfig.whatsappEnabled is bool
+          && data.paymentConfig.whatsappNumber is string
+          && data.paymentConfig.whatsappNumber.size() <= 40
+          && data.paymentConfig.pixEnabled is bool
+          && data.paymentConfig.pixKeyType in ['cpf_cnpj', 'email', 'telefone', 'aleatoria']
+          && data.paymentConfig.pixKey is string
+          && data.paymentConfig.pixKey.size() <= 120
+          && data.paymentConfig.pixReceiverName is string
+          && data.paymentConfig.pixReceiverName.size() <= 25
+          && data.paymentConfig.pixCity is string
+          && data.paymentConfig.pixCity.size() <= 15
+        );
+    }
+
+    function isValidStoreRecebimento(data) {
+      return !('recebimento' in data)
+        || (
+          data.recebimento is map
+          && data.recebimento.keys().hasAll(['vitrine', 'whatsapp', 'pix', 'cartao'])
+          && data.recebimento.keys().hasOnly(['vitrine', 'whatsapp', 'pix', 'cartao'])
+          && data.recebimento.vitrine is bool
+          && data.recebimento.whatsapp is string
+          && data.recebimento.whatsapp.size() <= 40
+          && data.recebimento.pix is map
+          && data.recebimento.pix.keys().hasAll(['chave', 'nome', 'cidade'])
+          && data.recebimento.pix.keys().hasOnly(['chave', 'nome', 'cidade'])
+          && data.recebimento.pix.chave is string
+          && data.recebimento.pix.chave.size() <= 120
+          && data.recebimento.pix.nome is string
+          && data.recebimento.pix.nome.size() <= 25
+          && data.recebimento.pix.cidade is string
+          && data.recebimento.pix.cidade.size() <= 15
+          && data.recebimento.cartao is map
+          && data.recebimento.cartao.keys().hasAll(['modo', 'link'])
+          && data.recebimento.cartao.keys().hasOnly(['modo', 'link'])
+          && (data.recebimento.cartao.modo == null || data.recebimento.cartao.modo in ['link_depois', 'link_fixo', 'maquininha'])
+          && data.recebimento.cartao.link is string
+          && data.recebimento.cartao.link.size() <= 300
+        );
+    }
+
+    function isValidStoreOrder(data) {
+      return data.keys().hasAll([
+          'code', 'itens', 'total', 'cliente', 'status', 'customerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'itens', 'total', 'cliente', 'status', 'customerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.code is string
+        && data.code.size() >= 4
+        && data.code.size() <= 32
+        && data.itens is list
+        && data.itens.size() >= 1
+        && data.itens.size() <= 40
+        && data.itens[0] is map
+        && data.itens[0].keys().hasAll(['id', 'nome', 'qtd', 'preco'])
+        && data.itens[0].nome is string
+        && data.itens[0].nome.size() <= 300
+        && data.total is number
+        && data.total >= 0
+        && data.total <= 1000000
+        && data.cliente is map
+        && data.cliente.keys().hasAll(['nome', 'whatsapp', 'endereco'])
+        && data.cliente.keys().hasOnly(['nome', 'whatsapp', 'endereco'])
+        && data.cliente.nome is string
+        && data.cliente.nome.size() >= 1
+        && data.cliente.nome.size() <= 300
+        && data.cliente.whatsapp is string
+        && data.cliente.whatsapp.size() <= 300
+        && data.cliente.endereco is string
+        && data.cliente.endereco.size() <= 300
+        && data.status == 'aguardando_pagamento'
+        && isValidId(data.customerUid)
+        && data.customerUid == request.auth.uid
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
     function isValidMenuSite(data) {
       return data.keys().hasAll([
           'ownerId', 'slug', 'storeType', 'nomeRestaurante', 'subtitulo',
@@ -129,7 +219,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId', 'ownerEmail', 'slug', 'storeType', 'nomeRestaurante', 'subtitulo',
           'descricaoExperiencia', 'endereco', 'horarioFuncionamento', 'modeloTema',
-          'visualModel', 'corDestaque', 'theme', 'modoImagem', 'reviewsEnabled', 'giftWrapPrice', 'publicado',
+          'visualModel', 'corDestaque', 'theme', 'modoImagem', 'reviewsEnabled', 'giftWrapPrice', 'paymentConfig', 'recebimento', 'publicado',
           'totalItens', 'itensComImagem', 'itensSemImagem', 'totalCategorias',
           'createdAt', 'updatedAt'
         ])
@@ -156,6 +246,8 @@ service cloud.firestore {
         && data.modoImagem in ['all', 'none', 'pick']
         && data.reviewsEnabled is bool
         && (!('giftWrapPrice' in data) || (data.giftWrapPrice is number && data.giftWrapPrice >= 0 && data.giftWrapPrice <= 10000))
+        && isValidStorePaymentConfig(data)
+        && isValidStoreRecebimento(data)
         && data.publicado is bool
         && data.totalItens is number
         && data.totalItens >= 0
@@ -214,6 +306,7 @@ service cloud.firestore {
           'imagemUrl', 'imagemFonte', 'maisPedido', 'especialidade',
           'disponivel', 'ordem', 'para', 'portePeso',
           'tamanhos', 'cores', 'material', 'embalagemPresentePreco', 'volume', 'tipoPele', 'tom',
+          'vegetariano', 'picante', 'semGluten', 'alcoolico', 'servePessoas',
           'createdAt', 'updatedAt'
         ])
         && isValidId(data.menuId)
@@ -247,6 +340,11 @@ service cloud.firestore {
         && (!('volume' in data) || (data.volume is string && data.volume.size() <= 40))
         && (!('tipoPele' in data) || (data.tipoPele is string && data.tipoPele.size() <= 40))
         && (!('tom' in data) || (data.tom is string && data.tom.size() <= 40))
+        && (!('vegetariano' in data) || data.vegetariano is bool)
+        && (!('picante' in data) || data.picante is bool)
+        && (!('semGluten' in data) || data.semGluten is bool)
+        && (!('alcoolico' in data) || data.alcoolico is bool)
+        && (!('servePessoas' in data) || (data.servePessoas is number && data.servePessoas >= 1 && data.servePessoas <= 50))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -288,7 +386,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'menuId', 'ownerId', 'slug', 'storeType', 'nomeRestaurante', 'subtitulo',
           'descricaoExperiencia', 'endereco', 'horarioFuncionamento', 'modeloTema',
-          'visualModel', 'corDestaque', 'theme', 'modoImagem', 'reviewsEnabled', 'giftWrapPrice', 'publicado',
+          'visualModel', 'corDestaque', 'theme', 'modoImagem', 'reviewsEnabled', 'giftWrapPrice', 'paymentConfig', 'recebimento', 'publicado',
           'totalItens', 'itensComImagem', 'itensSemImagem', 'totalCategorias',
           'createdAt', 'updatedAt'
         ])
@@ -317,6 +415,8 @@ service cloud.firestore {
         && data.modoImagem in ['all', 'none', 'pick']
         && data.reviewsEnabled is bool
         && (!('giftWrapPrice' in data) || (data.giftWrapPrice is number && data.giftWrapPrice >= 0 && data.giftWrapPrice <= 10000))
+        && isValidStorePaymentConfig(data)
+        && isValidStoreRecebimento(data)
         && data.publicado == true
         && data.totalItens is number
         && data.totalItens >= 0
@@ -375,6 +475,7 @@ service cloud.firestore {
           'imagemUrl', 'imagemFonte', 'maisPedido', 'especialidade',
           'disponivel', 'ordem', 'para', 'portePeso',
           'tamanhos', 'cores', 'material', 'embalagemPresentePreco', 'volume', 'tipoPele', 'tom',
+          'vegetariano', 'picante', 'semGluten', 'alcoolico', 'servePessoas',
           'createdAt', 'updatedAt'
         ])
         && isValidSlug(data.slug)
@@ -408,6 +509,11 @@ service cloud.firestore {
         && (!('volume' in data) || (data.volume is string && data.volume.size() <= 40))
         && (!('tipoPele' in data) || (data.tipoPele is string && data.tipoPele.size() <= 40))
         && (!('tom' in data) || (data.tom is string && data.tom.size() <= 40))
+        && (!('vegetariano' in data) || data.vegetariano is bool)
+        && (!('picante' in data) || data.picante is bool)
+        && (!('semGluten' in data) || data.semGluten is bool)
+        && (!('alcoolico' in data) || data.alcoolico is bool)
+        && (!('servePessoas' in data) || (data.servePessoas is number && data.servePessoas >= 1 && data.servePessoas <= 50))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -509,6 +615,86 @@ service cloud.firestore {
       return (publishedSiteExists(slug) && getPublishedSiteData(slug).ownerId == request.auth.uid)
         || (siteExists(slug) && getSiteData(slug).ownerId == request.auth.uid)
         || (agendaExists(slug) && getAgendaData(slug).ownerId == request.auth.uid);
+    }
+
+    function isSiteReviewOwner(slug) {
+      return (publishedSiteExists(slug) && getPublishedSiteData(slug).ownerId == request.auth.uid)
+        || (siteExists(slug) && getSiteData(slug).ownerId == request.auth.uid);
+    }
+
+    function isSiteReviewsEnabled(slug) {
+      return (publishedSiteExists(slug) && getPublishedSiteData(slug).publicado == true && getPublishedSiteData(slug).reviewsEnabled == true)
+        || (siteExists(slug) && getSiteData(slug).publicado == true && getSiteData(slug).reviewsEnabled == true);
+    }
+
+    function isValidNewSiteReview(data, reviewId) {
+      return data.keys().hasAll(['itemId', 'uid', 'nota', 'createdAt'])
+        && data.keys().hasOnly(['itemId', 'uid', 'nota', 'comentario', 'createdAt'])
+        && isValidId(data.itemId)
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && reviewId == data.itemId + '_' + request.auth.uid
+        && data.nota is int
+        && data.nota >= 1
+        && data.nota <= 5
+        && (!('comentario' in data) || (data.comentario is string && data.comentario.size() <= 500))
+        && data.createdAt == request.time;
+    }
+
+    function isValidSummaryEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['soma', 'contagem'])
+        && entry.keys().hasOnly(['soma', 'contagem'])
+        && entry.soma is int
+        && entry.contagem is int
+        && entry.contagem >= 1
+        && entry.soma >= entry.contagem
+        && entry.soma <= entry.contagem * 5;
+    }
+
+    function isValidOwnerSummary(data) {
+      return data.keys().hasAll(['items'])
+        && data.keys().hasOnly(['items', 'lastItemId', 'updatedAt'])
+        && data.items is map
+        && data.items.size() <= 1000
+        && (!('lastItemId' in data) || (data.lastItemId is string && data.lastItemId.size() <= 128))
+        && (!('updatedAt' in data) || data.updatedAt == request.time);
+    }
+
+    function isValidSummaryBatchCreate(slug) {
+      let itemId = incoming().lastItemId;
+      let reviewPath = /databases/$(database)/documents/sites/$(slug)/reviews/$(itemId + '_' + request.auth.uid);
+      return isValidId(itemId)
+        && incoming().keys().hasAll(['items', 'lastItemId'])
+        && incoming().keys().hasOnly(['items', 'lastItemId'])
+        && incoming().items is map
+        && incoming().items.size() == 1
+        && incoming().items.keys().hasOnly([itemId])
+        && isValidSummaryEntry(incoming().items[itemId])
+        && !exists(reviewPath)
+        && existsAfter(reviewPath)
+        && getAfter(reviewPath).data.nota is int
+        && incoming().items[itemId].contagem == 1
+        && incoming().items[itemId].soma == getAfter(reviewPath).data.nota;
+    }
+
+    function isValidSummaryBatchUpdate(slug) {
+      let itemId = incoming().lastItemId;
+      let reviewPath = /databases/$(database)/documents/sites/$(slug)/reviews/$(itemId + '_' + request.auth.uid);
+      let oldItems = existing().get('items', {});
+      let oldEntry = oldItems.get(itemId, {'soma': 0, 'contagem': 0});
+      return isValidId(itemId)
+        && incoming().keys().hasAll(['items', 'lastItemId'])
+        && incoming().keys().hasOnly(['items', 'lastItemId'])
+        && incoming().items is map
+        && incoming().items.diff(oldItems).affectedKeys().hasOnly([itemId])
+        && incoming().items.diff(oldItems).affectedKeys().size() == 1
+        && isValidSummaryEntry(incoming().items[itemId])
+        && !exists(reviewPath)
+        && existsAfter(reviewPath)
+        && getAfter(reviewPath).data.nota is int
+        && incoming().items[itemId].contagem == oldEntry.contagem + 1
+        && incoming().items[itemId].soma == oldEntry.soma + getAfter(reviewPath).data.nota;
     }
 
     function isValidThumbPack(data, slug) {
@@ -726,10 +912,10 @@ service cloud.firestore {
 
     function isValidAgendaReview(data, slug, reviewId) {
       return data.keys().hasAll([
-          'agendaSlug', 'bookingId', 'customerUid', 'customerName', 'stars', 'comment', 'createdAt'
+          'agendaSlug', 'bookingId', 'customerUid', 'customerName', 'nota', 'comentario', 'createdAt'
         ])
         && data.keys().hasOnly([
-          'agendaSlug', 'bookingId', 'customerUid', 'customerName', 'stars', 'comment', 'createdAt'
+          'agendaSlug', 'bookingId', 'customerUid', 'customerName', 'nota', 'comentario', 'createdAt'
         ])
         && isValidSlug(data.agendaSlug)
         && data.agendaSlug == slug
@@ -739,12 +925,57 @@ service cloud.firestore {
         && data.customerName is string
         && data.customerName.size() >= 1
         && data.customerName.size() <= 120
-        && data.stars is number
-        && data.stars >= 1
-        && data.stars <= 5
-        && data.comment is string
-        && data.comment.size() <= 500
+        && data.nota is int
+        && data.nota >= 1
+        && data.nota <= 5
+        && data.comentario is string
+        && data.comentario.size() <= 500
         && data.createdAt is timestamp;
+    }
+
+    function isValidAgendaSummaryOwner(data) {
+      return data.keys().hasAll(['soma', 'contagem'])
+        && data.keys().hasOnly(['soma', 'contagem', 'lastReviewId', 'updatedAt'])
+        && data.soma is int
+        && data.soma >= 0
+        && data.contagem is int
+        && data.contagem >= 0
+        && (!('lastReviewId' in data) || (data.lastReviewId is string && data.lastReviewId.size() <= 128))
+        && (!('updatedAt' in data) || data.updatedAt == request.time);
+    }
+
+    function isValidAgendaSummaryCustomerCreate(slug) {
+      return isVerified()
+        && getAgendaData(slug).publicado == true
+        && getAgendaData(slug).reviewsEnabled == true
+        && incoming().keys().hasAll(['soma', 'contagem', 'lastReviewId'])
+        && incoming().keys().hasOnly(['soma', 'contagem', 'lastReviewId'])
+        && isValidId(incoming().lastReviewId)
+        && incoming().soma is int
+        && incoming().contagem is int
+        && incoming().contagem == 1
+        && !exists(/databases/$(database)/documents/agendas/$(slug)/avaliacoes/$(incoming().lastReviewId))
+        && existsAfter(/databases/$(database)/documents/agendas/$(slug)/avaliacoes/$(incoming().lastReviewId))
+        && getAfter(/databases/$(database)/documents/agendas/$(slug)/avaliacoes/$(incoming().lastReviewId)).data.customerUid == request.auth.uid
+        && incoming().soma == getAfter(/databases/$(database)/documents/agendas/$(slug)/avaliacoes/$(incoming().lastReviewId)).data.nota;
+    }
+
+    function isValidAgendaSummaryCustomerUpdate(slug) {
+      return isVerified()
+        && getAgendaData(slug).publicado == true
+        && getAgendaData(slug).reviewsEnabled == true
+        && incoming().keys().hasAll(['soma', 'contagem', 'lastReviewId'])
+        && incoming().keys().hasOnly(['soma', 'contagem', 'lastReviewId'])
+        && isValidId(incoming().lastReviewId)
+        && incoming().soma is int
+        && incoming().contagem is int
+        && existing().soma is number
+        && existing().contagem is number
+        && incoming().contagem == existing().contagem + 1
+        && !exists(/databases/$(database)/documents/agendas/$(slug)/avaliacoes/$(incoming().lastReviewId))
+        && existsAfter(/databases/$(database)/documents/agendas/$(slug)/avaliacoes/$(incoming().lastReviewId))
+        && getAfter(/databases/$(database)/documents/agendas/$(slug)/avaliacoes/$(incoming().lastReviewId)).data.customerUid == request.auth.uid
+        && incoming().soma == existing().soma + getAfter(/databases/$(database)/documents/agendas/$(slug)/avaliacoes/$(incoming().lastReviewId)).data.nota;
     }
 
     // --- RELATIONAL HELPERS ---
@@ -951,7 +1182,9 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly([
             'nome', 'descricao', 'preco', 'imagemUrl', 'imagemFonte',
-            'maisPedido', 'especialidade', 'disponivel', 'ordem', 'updatedAt'
+            'maisPedido', 'especialidade', 'disponivel', 'ordem',
+            'vegetariano', 'picante', 'semGluten', 'alcoolico', 'servePessoas',
+            'updatedAt'
           ])
           && menuExists(menuId)
           && (
@@ -1132,7 +1365,9 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly([
             'nome', 'descricao', 'preco', 'imagemUrl', 'imagemFonte',
-            'maisPedido', 'especialidade', 'disponivel', 'ordem', 'updatedAt'
+            'maisPedido', 'especialidade', 'disponivel', 'ordem',
+            'vegetariano', 'picante', 'semGluten', 'alcoolico', 'servePessoas',
+            'updatedAt'
           ])
           && publishedSiteExists(slug)
           && (
@@ -1153,65 +1388,16 @@ service cloud.firestore {
       }
 
       match /reviews/{reviewId} {
-        allow get: if isValidSlug(slug)
-          && isValidId(reviewId)
-          && (
-            isAdmin()
-            || (
-              publishedSiteExists(slug)
-              && getPublishedSiteData(slug).publicado == true
-              && getPublishedSiteData(slug).reviewsEnabled == true
-            )
-          );
-        allow list: if isValidSlug(slug)
-          && (
-            isAdmin()
-            || (
-              publishedSiteExists(slug)
-              && getPublishedSiteData(slug).publicado == true
-              && getPublishedSiteData(slug).reviewsEnabled == true
-            )
-          );
-        // Avaliações de clientes em /m/:slug não exigem login, mas validam tamanho e existência do item
-        allow create: if isValidSlug(slug)
-          && isValidId(reviewId)
-          && isValidPublishedReview(incoming(), slug)
-          && incoming().createdAt == request.time
-          && incoming().updatedAt == request.time
-          && (
-            isAdmin()
-            || (
-              publishedSiteExists(slug)
-              && getPublishedSiteData(slug).publicado == true
-              && getPublishedSiteData(slug).reviewsEnabled == true
-              && exists(/databases/$(database)/documents/published_sites/$(slug)/items/$(incoming().itemId))
-            )
-          );
-        allow update: if isValidSlug(slug)
-          && isValidId(reviewId)
-          && isValidPublishedReview(incoming(), slug)
-          && incoming().authorId == existing().authorId
-          && incoming().slug == existing().slug
-          && incoming().itemId == existing().itemId
-          && incoming().createdAt == existing().createdAt
-          && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'stars', 'comment', 'updatedAt'])
-          && (
-            isAdmin()
-            || (
-              isVerified()
-              && existing().authorId == request.auth.uid
-              && publishedSiteExists(slug)
-              && getPublishedSiteData(slug).publicado == true
-              && getPublishedSiteData(slug).reviewsEnabled == true
-            )
-          );
+        allow get: if isValidSlug(slug) && isValidId(reviewId);
+        allow list: if isValidSlug(slug);
+        // Criação legada encerrada; novas avaliações usam sites/{slug}/reviews/{itemId}_{uid}
+        allow create: if false;
+        allow update: if false;
         allow delete: if isValidSlug(slug)
           && isValidId(reviewId)
           && (
             isAdmin()
-            || (isAllowedUser() && publishedSiteExists(slug) && getPublishedSiteData(slug).ownerId == request.auth.uid)
-            || (isVerified() && existing().authorId == request.auth.uid)
+            || (isAllowedUser() && isSiteReviewOwner(slug))
           );
       }
     }
@@ -1332,64 +1518,62 @@ service cloud.firestore {
       }
 
       match /reviews/{reviewId} {
-        allow get: if isValidSlug(slug)
+        allow get: if isValidSlug(slug) && isValidId(reviewId);
+        allow list: if isValidSlug(slug);
+        allow create: if isSignedIn()
+          && isValidSlug(slug)
           && isValidId(reviewId)
-          && (
-            isAdmin()
-            || (
-              siteExists(slug)
-              && getSiteData(slug).publicado == true
-              && getSiteData(slug).reviewsEnabled == true
-            )
-          );
-        allow list: if isValidSlug(slug)
-          && (
-            isAdmin()
-            || (
-              siteExists(slug)
-              && getSiteData(slug).publicado == true
-              && getSiteData(slug).reviewsEnabled == true
-            )
-          );
-        allow create: if isValidSlug(slug)
-          && isValidId(reviewId)
-          && isValidPublishedReview(incoming(), slug)
-          && incoming().createdAt == request.time
-          && incoming().updatedAt == request.time
-          && (
-            isAdmin()
-            || (
-              siteExists(slug)
-              && getSiteData(slug).publicado == true
-              && getSiteData(slug).reviewsEnabled == true
-            )
-          );
-        allow update: if isValidSlug(slug)
-          && isValidId(reviewId)
-          && isValidPublishedReview(incoming(), slug)
-          && incoming().authorId == existing().authorId
-          && incoming().slug == existing().slug
-          && incoming().itemId == existing().itemId
-          && incoming().createdAt == existing().createdAt
-          && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'stars', 'comment', 'updatedAt'])
-          && (
-            isAdmin()
-            || (
-              isVerified()
-              && existing().authorId == request.auth.uid
-              && siteExists(slug)
-              && getSiteData(slug).publicado == true
-              && getSiteData(slug).reviewsEnabled == true
-            )
-          );
+          && isValidNewSiteReview(incoming(), reviewId)
+          && isSiteReviewsEnabled(slug)
+          && existsAfter(/databases/$(database)/documents/sites/$(slug)/ratings/summary);
+        allow update: if false;
         allow delete: if isValidSlug(slug)
           && isValidId(reviewId)
           && (
             isAdmin()
-            || (isAllowedUser() && siteExists(slug) && getSiteData(slug).ownerId == request.auth.uid)
-            || (isVerified() && existing().authorId == request.auth.uid)
+            || (isAllowedUser() && isSiteReviewOwner(slug))
           );
+      }
+
+      match /ratings/{ratingId} {
+        allow get: if isValidSlug(slug) && isValidId(ratingId);
+        allow list: if isValidSlug(slug);
+        allow create: if isSignedIn()
+          && isValidSlug(slug)
+          && ratingId == 'summary'
+          && (
+            ((isAdmin() || (isAllowedUser() && isSiteReviewOwner(slug))) && isValidOwnerSummary(incoming()))
+            || (isSiteReviewsEnabled(slug) && isValidSummaryBatchCreate(slug))
+          );
+        allow update: if isSignedIn()
+          && isValidSlug(slug)
+          && ratingId == 'summary'
+          && (
+            ((isAdmin() || (isAllowedUser() && isSiteReviewOwner(slug))) && isValidOwnerSummary(incoming()))
+            || (isSiteReviewsEnabled(slug) && isValidSummaryBatchUpdate(slug))
+          );
+        allow delete: if isValidSlug(slug)
+          && ratingId == 'summary'
+          && (isAdmin() || (isAllowedUser() && isSiteReviewOwner(slug)));
+      }
+
+      match /pedidos/{pedidoId} {
+        allow get: if isValidSlug(slug)
+          && isValidId(pedidoId)
+          && (isAdmin() || (isAllowedUser() && isSiteReviewOwner(slug)));
+        allow list: if isValidSlug(slug)
+          && (isAdmin() || (isAllowedUser() && isSiteReviewOwner(slug)));
+        allow create: if isSignedIn()
+          && isValidSlug(slug)
+          && isValidId(pedidoId)
+          && isValidStoreOrder(incoming());
+        allow update: if isValidSlug(slug)
+          && isValidId(pedidoId)
+          && (isAdmin() || (isAllowedUser() && isSiteReviewOwner(slug)))
+          && incoming().status in ['aguardando_pagamento', 'pago', 'entregue', 'cancelado']
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if false;
       }
     }
 
@@ -1629,12 +1813,52 @@ service cloud.firestore {
           && getAgendaData(slug).reviewsEnabled == true
           && isVerified()
           && incoming().customerUid == request.auth.uid
-          && exists(/databases/$(database)/documents/agendas/$(slug)/reservas/$(incoming().bookingId))
-          && get(/databases/$(database)/documents/agendas/$(slug)/reservas/$(incoming().bookingId)).data.customerUid == request.auth.uid
-          && get(/databases/$(database)/documents/agendas/$(slug)/reservas/$(incoming().bookingId)).data.status == 'concluido';
+          && exists(/databases/$(database)/documents/agendas/$(slug)/reservas/$(reviewId))
+          && get(/databases/$(database)/documents/agendas/$(slug)/reservas/$(reviewId)).data.customerUid == request.auth.uid
+          && get(/databases/$(database)/documents/agendas/$(slug)/reservas/$(reviewId)).data.status == 'concluido'
+          && existsAfter(/databases/$(database)/documents/agendas/$(slug)/resumo/geral)
+          && getAfter(/databases/$(database)/documents/agendas/$(slug)/resumo/geral).data.lastReviewId == reviewId;
         allow update: if false;
         allow delete: if isValidSlug(slug)
           && isValidId(reviewId)
+          && agendaExists(slug)
+          && (isAdmin() || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid));
+      }
+
+      match /resumo/{resumoId} {
+        allow get: if isValidSlug(slug)
+          && isValidId(resumoId)
+          && agendaExists(slug)
+          && (
+            isAdmin()
+            || (getAgendaData(slug).publicado == true && getAgendaData(slug).reviewsEnabled == true)
+            || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid)
+          );
+        allow list: if isValidSlug(slug)
+          && agendaExists(slug)
+          && (
+            isAdmin()
+            || (getAgendaData(slug).publicado == true && getAgendaData(slug).reviewsEnabled == true)
+            || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid)
+          );
+        allow create: if isSignedIn()
+          && isValidSlug(slug)
+          && resumoId == 'geral'
+          && agendaExists(slug)
+          && (
+            ((isAdmin() || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid)) && isValidAgendaSummaryOwner(incoming()))
+            || isValidAgendaSummaryCustomerCreate(slug)
+          );
+        allow update: if isSignedIn()
+          && isValidSlug(slug)
+          && resumoId == 'geral'
+          && agendaExists(slug)
+          && (
+            ((isAdmin() || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid)) && isValidAgendaSummaryOwner(incoming()))
+            || isValidAgendaSummaryCustomerUpdate(slug)
+          );
+        allow delete: if isValidSlug(slug)
+          && resumoId == 'geral'
           && agendaExists(slug)
           && (isAdmin() || (isAllowedUser() && getAgendaData(slug).ownerId == request.auth.uid));
       }
@@ -1712,6 +1936,23 @@ service cloud.firestore {
         && isValidStatNumUpdate('whatsapp')
         && isValidItemViewsUpdate();
       allow delete: if false;
+    }
+
+    // --- VERIFICAÇÃO DE CONFIGURAÇÃO (PAINEL ADMIN) ---
+    match /_config_checks/{docId} {
+      allow get, delete: if isValidId(docId) && isAdmin();
+      allow list: if false;
+      allow create: if isValidId(docId)
+        && isAdmin()
+        && incoming().keys().hasAll(['createdAt', 'ok'])
+        && incoming().keys().hasOnly(['createdAt', 'ok'])
+        && incoming().ok == true
+        && incoming().createdAt == request.time;
+      allow update: if false;
+    }
+
+    match /_config_checks_blocked/{docId} {
+      allow read, write: if false;
     }
   }
 }

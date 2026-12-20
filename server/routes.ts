@@ -37,9 +37,10 @@ import {
 } from './images.ts';
 import { buildMenuPdfBuffer } from './pdf.ts';
 import { buildStoreThemeCss, MENUS_DIR, renderMenuToHtml, TEMPLATES_DIR, writePublishedMenuSnapshot } from './renderer.ts';
+import { buildSelfHostZip } from './staticExport.ts';
 import { getStoreConfig, resolveStoreType, resolveStoreVisualModel, type StoreType } from '../shared/storeTypes.ts';
 import { sanitizeThemeOverrides } from '../shared/themeColors.ts';
-import type { SiteThemeOverrides } from '../client/types.ts';
+import type { FullMenu, SiteThemeOverrides } from '../client/types.ts';
 
 const __routesFilename = fileURLToPath(import.meta.url);
 const __routesDirname = path.dirname(__routesFilename);
@@ -926,6 +927,35 @@ export function createApiRouter(): express.Router {
       res.send(zipBuffer);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Erro ao exportar pacote ZIP.';
+      res.status(500).json({ error: msg });
+    }
+  });
+
+  router.post('/export/self-host-zip', async (req: Request, res: Response) => {
+    try {
+      const body = req.body as {
+        menu?: FullMenu;
+        thumbMap?: Record<string, string>;
+        largeMap?: Record<string, string>;
+      };
+      if (!body?.menu || !body.menu.nome_restaurante || !Array.isArray(body.menu.categorias)) {
+        res.status(400).json({ error: 'Dados inválidos para gerar o site estático.' });
+        return;
+      }
+      const result = await buildSelfHostZip({
+        menu: body.menu,
+        thumbMap: body.thumbMap,
+        largeMap: body.largeMap,
+      });
+      if (result.scanMatches.length > 0) {
+        res.status(500).json({ error: 'A verificação de segurança bloqueou o pacote exportado.' });
+        return;
+      }
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', `attachment; filename="${result.fileName}"`);
+      res.send(result.buffer);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Erro ao gerar pacote ZIP estático.';
       res.status(500).json({ error: msg });
     }
   });

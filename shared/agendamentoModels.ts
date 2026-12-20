@@ -167,6 +167,52 @@ export interface AgendaReview {
   createdAtIso: string;
 }
 
+export interface AgendaRatingSummary {
+  soma: number;
+  contagem: number;
+  hasSummaryDoc: boolean;
+}
+
+/**
+ * Formata o nome do avaliador como "Primeiro nome + inicial do sobrenome" (ex.: "João S.").
+ */
+export function formatReviewerShortName(fullName: string | null | undefined): string {
+  const parts = String(fullName ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return 'Cliente';
+  const first = parts[0];
+  if (parts.length === 1) return first;
+  const lastInitial = parts[parts.length - 1][0]?.toUpperCase() || '';
+  return lastInitial ? `${first} ${lastInitial}.` : first;
+}
+
+export function formatAgendaRatingLabel(
+  summary: { soma: number; contagem: number } | null | undefined
+): { hasRatings: boolean; average: number; averageFormatted: string; count: number; label: string } {
+  const contagem = Math.max(0, Math.round(Number(summary?.contagem) || 0));
+  const soma = Math.max(0, Math.round(Number(summary?.soma) || 0));
+  if (contagem === 0) {
+    return {
+      hasRatings: false,
+      average: 0,
+      averageFormatted: '',
+      count: 0,
+      label: 'Sem avaliações',
+    };
+  }
+  const average = Number((soma / contagem).toFixed(1));
+  const averageFormatted = average.toFixed(1).replace('.', ',');
+  return {
+    hasRatings: true,
+    average,
+    averageFormatted,
+    count: contagem,
+    label: `${averageFormatted} (${contagem} ${contagem === 1 ? 'avaliação' : 'avaliações'})`,
+  };
+}
+
 export interface BusinessTypeConfig {
   id: AgendaBusinessType;
   label: string;

@@ -134,6 +134,10 @@
           "type": "boolean",
           "description": "Whether item reviews are enabled."
         },
+        "recebimento": {
+          "type": "object",
+          "description": "Optional store payment/showcase config ({ vitrine, whatsapp, pix: { chave, nome, cidade }, cartao: { modo, link } }) for the 4 stores."
+        },
         "publicado": {
           "type": "boolean",
           "description": "Whether the menu or store is published."
@@ -546,6 +550,10 @@
         "reviewsEnabled": {
           "type": "boolean",
           "description": "Whether reviews are enabled."
+        },
+        "recebimento": {
+          "type": "object",
+          "description": "Optional store payment/showcase config ({ vitrine, whatsapp, pix: { chave, nome, cidade }, cartao: { modo, link } }) for the 4 stores."
         },
         "publicado": {
           "type": "boolean",
@@ -1239,18 +1247,30 @@
     },
     "AgendaReview": {
       "title": "AgendaReview",
-      "description": "Verified customer review linked 1:1 to a concluded booking.",
+      "description": "Verified customer review linked 1:1 to a concluded booking (doc id = reservaId).",
       "type": "object",
       "properties": {
         "agendaSlug": { "type": "string" },
         "bookingId": { "type": "string" },
         "customerUid": { "type": "string" },
         "customerName": { "type": "string" },
-        "stars": { "type": "number" },
-        "comment": { "type": "string" },
+        "nota": { "type": "number" },
+        "comentario": { "type": "string", "maxLength": 500 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["agendaSlug", "bookingId", "customerUid", "customerName", "stars", "comment", "createdAt"]
+      "required": ["agendaSlug", "bookingId", "customerUid", "customerName", "nota", "comentario", "createdAt"]
+    },
+    "AgendaRatingSummary": {
+      "title": "AgendaRatingSummary",
+      "description": "Aggregated rating summary for an agenda (agendas/{slug}/resumo/geral) updated atomically in the same batch as each review.",
+      "type": "object",
+      "properties": {
+        "soma": { "type": "number" },
+        "contagem": { "type": "number" },
+        "lastReviewId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["soma", "contagem"]
     },
     "SiteDailyStats": {
       "title": "SiteDailyStats",
@@ -1264,6 +1284,54 @@
         "agendamentos": { "type": "number" },
         "whatsapp": { "type": "number" }
       }
+    },
+    "RatingsSummary": {
+      "title": "RatingsSummary",
+      "description": "Per-site aggregated ratings map (itemId -> { soma, contagem }) updated atomically with each review.",
+      "type": "object",
+      "properties": {
+        "items": { "type": "object" },
+        "lastItemId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["items"]
+    },
+    "StoreOrder": {
+      "title": "StoreOrder",
+      "description": "Customer order submitted from one of the 4 stores (/sites/{slug}/pedidos/{pedidoId}). Writable by anonymous/authenticated customer; readable and status-editable only by store owner and Admin.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "itens": { "type": "array", "minItems": 1, "maxItems": 40 },
+        "total": { "type": "number" },
+        "cliente": {
+          "type": "object",
+          "properties": {
+            "nome": { "type": "string", "minLength": 1, "maxLength": 300 },
+            "whatsapp": { "type": "string", "maxLength": 300 },
+            "endereco": { "type": "string", "maxLength": 300 }
+          },
+          "required": ["nome", "whatsapp", "endereco"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["aguardando_pagamento", "pago", "entregue", "cancelado"]
+        },
+        "customerUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "itens", "total", "cliente", "status", "customerUid", "createdAt", "updatedAt"]
+    },
+    "ConfigCheckDoc": {
+      "title": "ConfigCheckDoc",
+      "description": "Temporary admin-only document used by Verificar configuração and deleted immediately.",
+      "type": "object",
+      "properties": {
+        "ok": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ok", "createdAt"]
     }
   },
   "firestore": {
@@ -1325,7 +1393,15 @@
     },
     "/sites/{slug}/reviews/{reviewId}": {
       "schema": { "$ref": "#/entities/SiteReview" },
-      "description": "Customer reviews associated with a site slug."
+      "description": "Customer reviews keyed by {itemId}_{uid} (one per device per item; legacy docs remain readable)."
+    },
+    "/sites/{slug}/ratings/{ratingId}": {
+      "schema": { "$ref": "#/entities/RatingsSummary" },
+      "description": "Ratings summary document (ratings/summary) mapping itemId to { soma, contagem }."
+    },
+    "/sites/{slug}/pedidos/{pedidoId}": {
+      "schema": { "$ref": "#/entities/StoreOrder" },
+      "description": "Store orders created by customers (including anonymous Auth). Readable and status-updated only by store owner and Admin."
     },
     "/rascunhos/{draftId}": {
       "schema": { "$ref": "#/entities/DraftMenu" },
@@ -1345,11 +1421,23 @@
     },
     "/agendas/{slug}/avaliacoes/{reviewId}": {
       "schema": { "$ref": "#/entities/AgendaReview" },
-      "description": "Customer reviews tied 1:1 to concluded bookings."
+      "description": "Customer reviews tied 1:1 to concluded bookings (reviewId = reservaId)."
+    },
+    "/agendas/{slug}/resumo/{resumoId}": {
+      "schema": { "$ref": "#/entities/AgendaRatingSummary" },
+      "description": "Aggregated rating summary document (resumo/geral) holding soma and contagem."
     },
     "/estatisticas/{slug}/dias/{dateId}": {
       "schema": { "$ref": "#/entities/SiteDailyStats" },
       "description": "Anonymous daily visit and interaction counters per site slug (bounded public increment, owner/Admin read only)."
+    },
+    "/_config_checks/{docId}": {
+      "schema": { "$ref": "#/entities/ConfigCheckDoc" },
+      "description": "Admin-only temporary path for the configuration checker (immediately deleted)."
+    },
+    "/_config_checks_blocked/{docId}": {
+      "schema": { "$ref": "#/entities/ConfigCheckDoc" },
+      "description": "Always-denied path used to verify deployed security rules block unauthorized writes."
     }
   }
 }

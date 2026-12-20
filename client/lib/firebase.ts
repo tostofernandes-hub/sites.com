@@ -11,6 +11,7 @@ import {
   reload,
   sendEmailVerification,
   sendPasswordResetEmail,
+  signInAnonymously,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   type User,
@@ -27,7 +28,7 @@ const ALLOWED_IMAGE_MIME = new Set(['image/jpeg', 'image/jpg', 'image/png', 'ima
 
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: env.VITE_FIREBASE_API_KEY?.trim() || defaultConfig.apiKey,
   authDomain: env.VITE_FIREBASE_AUTH_DOMAIN?.trim() || defaultConfig.authDomain,
   projectId: env.VITE_FIREBASE_PROJECT_ID?.trim() || defaultConfig.projectId,
@@ -282,6 +283,31 @@ export async function checkEmailAllowedInFirestore(
 
 export async function signOutFirebase(): Promise<void> {
   await firebaseSignOut(auth);
+}
+
+/**
+ * Login anônimo do Firebase chamado EXCLUSIVAMENTE sob demanda (ex.: ao tocar em "Enviar avaliação").
+ * Nunca chamar no carregamento da página.
+ */
+export async function ensureAnonymousAuth(): Promise<User> {
+  if (auth.currentUser) {
+    return auth.currentUser;
+  }
+  try {
+    const credential = await signInAnonymously(auth);
+    return credential.user;
+  } catch (error) {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code || '')
+        : '';
+    if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') {
+      throw new Error(
+        'Login anônimo não está ativado no Firebase Authentication. Ative o provedor Anônimo no console do Firebase.'
+      );
+    }
+    throw new Error(mapFirebaseAuthError(error));
+  }
 }
 
 /**

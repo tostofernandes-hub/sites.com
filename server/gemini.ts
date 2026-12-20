@@ -7,6 +7,7 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import type { ThemeModel } from './db.ts';
 import { getStoreConfig, resolveStoreType, type StoreType } from '../shared/storeTypes.ts';
+import { isAlcoholicItem } from '../shared/doodles.ts';
 
 export interface ParsedMenuItem {
   nome: string;
@@ -23,6 +24,11 @@ export interface ParsedMenuItem {
   volume?: string;
   tipo_pele?: string;
   tom?: string;
+  vegetariano?: boolean;
+  picante?: boolean;
+  sem_gluten?: boolean;
+  alcoolico?: boolean;
+  serve_pessoas?: number;
 }
 
 export interface ParsedMenuCategory {
@@ -137,6 +143,12 @@ export async function parseMenuTextWithGemini(
         `6. Escolha o campo icone estritamente entre: ${VALID_ICONS.join(', ')}.`,
         '7. Crie uma descrição curta de 1 frase para cada categoria.',
         '8. NUNCA invente, gere ou inclua avaliações, notas, estrelas, médias ou comentários de clientes no resultado.',
+        '9. Campos opcionais de selos do cardápio (NUNCA invente):',
+        '   - "vegetariano": true SOMENTE se o texto citar explicitamente "vegetariano", "vegetariana" ou "vegano". Caso contrário false.',
+        '   - "picante": true SOMENTE se o texto citar explicitamente "picante", "apimentado", "apimentada", "ardido" ou "pimenta". Caso contrário false.',
+        '   - "sem_gluten": true SOMENTE se o texto citar explicitamente "sem glúten" ou "gluten free". Caso contrário false.',
+        '   - "alcoolico": true SOMENTE se o item for bebida alcoólica (ex: vinho, cerveja, chope, saquê, caipirinha, whisky, gin, vodka, espumante, arak, drink com álcool; NUNCA marque se disser "sem álcool" ou "zero álcool"). Caso contrário false.',
+        '   - "serve_pessoas": número inteiro (ex: 2, 3, 4) SOMENTE se o texto citar explicitamente "serve 2", "para 2 pessoas", "duas pessoas", etc. Caso contrário 0.',
       ].join('\n');
 
   const promptLead = isStore
@@ -200,6 +212,30 @@ export async function parseMenuTextWithGemini(
           tom: {
             type: Type.STRING,
             description: 'Somente tom ou cor citado explicitamente no texto (ex: "Rosé", "Nude"). Caso contrário "". Nunca invente.',
+          },
+        }
+      : {}),
+    ...(!isStore
+      ? {
+          vegetariano: {
+            type: Type.BOOLEAN,
+            description: 'true SOMENTE se o texto citar explicitamente vegetariano/vegano. Caso contrário false. Nunca invente.',
+          },
+          picante: {
+            type: Type.BOOLEAN,
+            description: 'true SOMENTE se o texto citar explicitamente picante/apimentado/pimenta. Caso contrário false. Nunca invente.',
+          },
+          sem_gluten: {
+            type: Type.BOOLEAN,
+            description: 'true SOMENTE se o texto citar explicitamente sem glúten / gluten free. Caso contrário false. Nunca invente.',
+          },
+          alcoolico: {
+            type: Type.BOOLEAN,
+            description: 'true SOMENTE para bebida alcoólica (nunca se disser sem álcool/zero álcool). Caso contrário false.',
+          },
+          serve_pessoas: {
+            type: Type.NUMBER,
+            description: 'Número de pessoas SOMENTE se o texto citar explicitamente (ex: "serve 2" -> 2). Caso contrário 0. Nunca invente.',
           },
         }
       : {}),
@@ -364,6 +400,18 @@ export async function parseMenuTextWithGemini(
         const rawTom = String(item.tom || '').trim().slice(0, 40);
         if (rawTom) {
           base.tom = rawTom;
+        }
+      }
+      if (!isStore) {
+        if (item.vegetariano === true) base.vegetariano = true;
+        if (item.picante === true) base.picante = true;
+        if (item.sem_gluten === true) base.sem_gluten = true;
+        if (item.alcoolico === true || isAlcoholicItem(`${base.nome} ${base.descricao}`)) {
+          base.alcoolico = true;
+        }
+        const rawServe = Math.round(Number(item.serve_pessoas));
+        if (Number.isFinite(rawServe) && rawServe >= 1 && rawServe <= 50) {
+          base.serve_pessoas = rawServe;
         }
       }
       return base;

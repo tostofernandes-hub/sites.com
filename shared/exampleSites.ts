@@ -15,6 +15,7 @@ import {
   type AgendaReview,
   type AgendaVisualModel,
 } from './agendamentoModels.ts';
+import { pickRandomExampleRecebimento } from './storeOrders.ts';
 import { resolveStoreVisualModel } from './storeTypes.ts';
 
 const NOW_ISO = '2026-01-15T12:00:00.000Z';
@@ -38,6 +39,11 @@ function makeItem(
     volume?: string;
     tipo_pele?: string;
     tom?: string;
+    vegetariano?: boolean;
+    picante?: boolean;
+    sem_gluten?: boolean;
+    alcoolico?: boolean;
+    serve_pessoas?: number;
   }
 ): MenuItem {
   return {
@@ -61,6 +67,11 @@ function makeItem(
     ...(opts?.volume ? { volume: opts.volume } : {}),
     ...(opts?.tipo_pele ? { tipo_pele: opts.tipo_pele } : {}),
     ...(opts?.tom ? { tom: opts.tom } : {}),
+    ...(opts?.vegetariano === true ? { vegetariano: true } : {}),
+    ...(opts?.picante === true ? { picante: true } : {}),
+    ...(opts?.sem_gluten === true ? { sem_gluten: true } : {}),
+    ...(opts?.alcoolico === true ? { alcoolico: true } : {}),
+    ...(opts?.serve_pessoas !== undefined ? { serve_pessoas: opts.serve_pessoas } : {}),
   };
 }
 
@@ -177,7 +188,7 @@ const FOOD_EXAMPLES: FullMenu[] = [
             'Seis unidades feitas na casa com crosta dourada, óleo de pimenta suave e molho da casa.',
             42,
             '/src/assets/images/stock_izakaya_gyoza_1797041498489.jpg',
-            { popular: true, ordem: 0 }
+            { popular: true, picante: true, ordem: 0 }
           ),
           makeItem(
             'ex-jp-5',
@@ -190,10 +201,10 @@ const FOOD_EXAMPLES: FullMenu[] = [
           makeItem(
             'ex-jp-6',
             'Robata de Shiitake e Miso',
-            'Cogumelos frescos glaceados em missô branco e manteiga de gengibre.',
+            'Cogumelos frescos glaceados em missô branco e manteiga de gengibre. Opção vegetariana.',
             38,
             '/src/assets/images/stock_robata_yakitori_1797041498462.jpg',
-            { ordem: 2 }
+            { vegetariano: true, ordem: 2 }
           ),
         ],
       },
@@ -211,7 +222,7 @@ const FOOD_EXAMPLES: FullMenu[] = [
             'Whisky japonês, cordial de yuzu, tônica seca e gelo cristalino.',
             48,
             '/src/assets/images/stock_craft_cocktail_1797041500826.jpg',
-            { popular: true, ordem: 0 }
+            { popular: true, alcoolico: true, ordem: 0 }
           ),
           makeItem(
             'ex-jp-8',
@@ -219,7 +230,7 @@ const FOOD_EXAMPLES: FullMenu[] = [
             'Gin botânico, matcha cerimonial, limão tahiti e espuma cítrica.',
             46,
             '/src/assets/images/stock_craft_cocktail_1797041500826.jpg',
-            { ordem: 1 }
+            { alcoolico: true, ordem: 1 }
           ),
           makeItem(
             'ex-jp-9',
@@ -274,10 +285,10 @@ const FOOD_EXAMPLES: FullMenu[] = [
           makeItem(
             'ex-br-3',
             'Salada Verde com Manga e Castanha',
-            'Folhas orgânicas, manga grelhada, queijo coalho e vinagrete de maracujá.',
+            'Folhas orgânicas, manga grelhada, queijo coalho e vinagrete de maracujá. Vegetariana e sem glúten.',
             38,
             '/src/assets/images/stock_ceviche_salada_1797042970870.jpg',
-            { ordem: 2 }
+            { vegetariano: true, sem_gluten: true, ordem: 2 }
           ),
         ],
       },
@@ -292,10 +303,10 @@ const FOOD_EXAMPLES: FullMenu[] = [
           makeItem(
             'ex-br-4',
             'Picanha na Chapa com Farofa',
-            'Corte nobre fatiado ao ponto com manteiga de garrafa, mandioca frita e vinagrete.',
+            'Corte nobre fatiado ao ponto com manteiga de garrafa, mandioca frita e vinagrete. Serve 2.',
             128,
             '/src/assets/images/stock_picanha_brasileira_1797042970668.jpg',
-            { specialty: true, popular: true, ordem: 0 }
+            { specialty: true, popular: true, serve_pessoas: 2, ordem: 0 }
           ),
           makeItem(
             'ex-br-5',
@@ -337,7 +348,7 @@ const FOOD_EXAMPLES: FullMenu[] = [
             'Cachaça artesanal envelhecida em amburana, limão fresco e açúcar demerara.',
             32,
             '/src/assets/images/stock_chope_caipirinha_1797042971127.jpg',
-            { ordem: 1 }
+            { alcoolico: true, ordem: 1 }
           ),
           makeItem(
             'ex-br-9',
@@ -345,7 +356,7 @@ const FOOD_EXAMPLES: FullMenu[] = [
             'Cervejaria local com colarinho cremoso e serviço na caneca trincando.',
             22,
             '/src/assets/images/stock_chope_caipirinha_1797042971127.jpg',
-            { ordem: 2 }
+            { alcoolico: true, ordem: 2 }
           ),
         ],
       },
@@ -376,10 +387,10 @@ const FOOD_EXAMPLES: FullMenu[] = [
           makeItem(
             'ex-ar-1',
             'Degustação de Mezzes Clássicos',
-            'Homus, babaganuche defumado, coalhada seca, tabule e azeite extravirgem com zaatar.',
+            'Homus, babaganuche defumado, coalhada seca, tabule e azeite extravirgem com zaatar. Serve 2.',
             74,
             '/src/assets/images/stock_arab_mezze_1797041499585.jpg',
-            { popular: true, specialty: true, ordem: 0 }
+            { popular: true, specialty: true, serve_pessoas: 2, ordem: 0 }
           ),
           makeItem(
             'ex-ar-2',
@@ -392,10 +403,10 @@ const FOOD_EXAMPLES: FullMenu[] = [
           makeItem(
             'ex-ar-3',
             'Fattoush da Casa',
-            'Salada fresca com rabanete, romã, hortelã, sumagre e lascas de pão crocante.',
+            'Salada fresca com rabanete, romã, hortelã, sumagre e lascas de pão crocante. Vegetariana.',
             42,
             '/src/assets/images/stock_ceviche_salada_1797042970870.jpg',
-            { ordem: 2 }
+            { vegetariano: true, ordem: 2 }
           ),
         ],
       },
@@ -463,7 +474,7 @@ const FOOD_EXAMPLES: FullMenu[] = [
             'Destilado de anis suavizado com cítricos e xarope leve de cardamomo.',
             44,
             '/src/assets/images/stock_craft_cocktail_1797041500826.jpg',
-            { ordem: 2 }
+            { alcoolico: true, ordem: 2 }
           ),
         ],
       },
@@ -494,10 +505,10 @@ const FOOD_EXAMPLES: FullMenu[] = [
           makeItem(
             'ex-nt-1',
             'Ceviche de Peixe do Dia',
-            'Leche de tigre suave, milho tostado, coentro fresco e cebola roxa marinada.',
+            'Leche de tigre suave, milho tostado, coentro fresco e cebola roxa marinada. Sem glúten.',
             58,
             '/src/assets/images/stock_ceviche_salada_1797042970870.jpg',
-            { popular: true, ordem: 0 }
+            { popular: true, sem_gluten: true, ordem: 0 }
           ),
           makeItem(
             'ex-nt-2',
@@ -573,7 +584,7 @@ const FOOD_EXAMPLES: FullMenu[] = [
             'Vermute seco, espumante brut e casca de laranja-bahia.',
             42,
             '/src/assets/images/stock_craft_cocktail_1797041500826.jpg',
-            { ordem: 1 }
+            { alcoolico: true, ordem: 1 }
           ),
           makeItem(
             'ex-nt-9',
@@ -646,10 +657,10 @@ const FOOD_EXAMPLES: FullMenu[] = [
           makeItem(
             'ex-bh-4',
             'Pastéis de Boteco Mix',
-            'Seis mini pastéis bem recheados (carne e queijo) com molho de pimenta doce.',
+            'Seis mini pastéis bem recheados (carne e queijo) com molho de pimenta doce. Serve 2.',
             34,
             '/src/assets/images/stock_pastel_crocante_1797042969924.jpg',
-            { popular: true, ordem: 0 }
+            { popular: true, picante: true, serve_pessoas: 2, ordem: 0 }
           ),
           makeItem(
             'ex-bh-5',
@@ -683,7 +694,7 @@ const FOOD_EXAMPLES: FullMenu[] = [
             'Notas cítricas de lúpulo americano, amargor equilibrado e espuma persistente.',
             26,
             '/src/assets/images/stock_chope_caipirinha_1797042971127.jpg',
-            { popular: true, ordem: 0 }
+            { popular: true, alcoolico: true, ordem: 0 }
           ),
           makeItem(
             'ex-bh-8',
@@ -691,7 +702,7 @@ const FOOD_EXAMPLES: FullMenu[] = [
             'Bourbon, bitter aromático, xarope de açúcar mascavo e fumaça de macieira.',
             44,
             '/src/assets/images/stock_craft_cocktail_1797041500826.jpg',
-            { specialty: true, ordem: 1 }
+            { specialty: true, alcoolico: true, ordem: 1 }
           ),
           makeItem(
             'ex-bh-9',
@@ -1515,28 +1526,7 @@ const AGENDA_EXAMPLES: AgendaDoc[] = [
   }),
 ];
 
-export const EXAMPLE_AGENDA_REVIEWS: AgendaReview[] = [
-  {
-    id: 'ex-rev-1',
-    agendaSlug: 'exemplo',
-    bookingId: 'ex-bk-1',
-    customerUid: 'ex-cust-1',
-    customerName: 'Ana Paula M.',
-    stars: 5,
-    comment: 'Atendimento pontual, ambiente muito agradável e super fácil de agendar pelo celular.',
-    createdAtIso: NOW_ISO,
-  },
-  {
-    id: 'ex-rev-2',
-    agendaSlug: 'exemplo',
-    bookingId: 'ex-bk-2',
-    customerUid: 'ex-cust-2',
-    customerName: 'Marcelo R.',
-    stars: 5,
-    comment: 'Profissionais atenciosos e resultado impecável. Com certeza volto!',
-    createdAtIso: NOW_ISO,
-  },
-];
+export const EXAMPLE_AGENDA_REVIEWS: AgendaReview[] = [];
 
 function pickFromPool<T extends { id: string | number }>(pool: T[], excludeId?: string): T {
   if (pool.length === 1) return pool[0];
@@ -1552,7 +1542,12 @@ export function getMenuExamplePool(storeType: StoreType): FullMenu[] {
 }
 
 export function pickRandomMenuExample(storeType: StoreType, excludeId?: string): FullMenu {
-  return pickFromPool(getMenuExamplePool(storeType), excludeId);
+  const picked = pickFromPool(getMenuExamplePool(storeType), excludeId);
+  if (storeType === 'food') return picked;
+  return {
+    ...picked,
+    recebimento: pickRandomExampleRecebimento(),
+  };
 }
 
 export function pickRandomAgendaExample(excludeId?: string): AgendaDoc {

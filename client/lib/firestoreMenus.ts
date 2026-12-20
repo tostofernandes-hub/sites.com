@@ -43,6 +43,12 @@ import {
   deleteSingleItemPhotoFromFirestore,
   syncSitePhotosToFirestore,
 } from './firestorePhotos.ts';
+import {
+  sanitizeStorePaymentConfig,
+  sanitizeStoreRecebimento,
+  type StorePaymentConfig,
+  type StoreRecebimento,
+} from '../../shared/storeOrders.ts';
 import type { CompressedTwoVersions } from './imageCompression.ts';
 
 const VALID_THEMES: ThemeModel[] = ['japones', 'brasileiro', 'arabe', 'neutro', 'bar-hamburgueria'];
@@ -115,6 +121,13 @@ function sanitizeOptionalPrice(value: unknown): number | undefined {
   return Math.min(10000, n);
 }
 
+function sanitizeServeCount(value: unknown): number | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n) || n < 1 || n > 50) return undefined;
+  return n;
+}
+
 function extractItemExtrasFromData(data: Record<string, unknown>): Partial<MenuItem> {
   const tamanhos = sanitizeClothingSizes(data.tamanhos);
   const cores = sanitizeClothingColors(data.cores);
@@ -123,6 +136,7 @@ function extractItemExtrasFromData(data: Record<string, unknown>): Partial<MenuI
   const volume = typeof data.volume === 'string' ? data.volume.trim().slice(0, 40) : '';
   const tipoPele = typeof data.tipoPele === 'string' ? data.tipoPele.trim().toLowerCase().slice(0, 40) : '';
   const tom = typeof data.tom === 'string' ? data.tom.trim().slice(0, 40) : '';
+  const servePessoas = sanitizeServeCount(data.servePessoas);
   return {
     ...(data.para === 'caes' || data.para === 'gatos' || data.para === 'aves' || data.para === 'peixes'
       ? { para: data.para }
@@ -137,6 +151,11 @@ function extractItemExtrasFromData(data: Record<string, unknown>): Partial<MenuI
     ...(volume ? { volume } : {}),
     ...(tipoPele === 'oleosa' || tipoPele === 'seca' || tipoPele === 'mista' ? { tipo_pele: tipoPele } : {}),
     ...(tom ? { tom } : {}),
+    ...(data.vegetariano === true ? { vegetariano: true } : {}),
+    ...(data.picante === true ? { picante: true } : {}),
+    ...(data.semGluten === true ? { sem_gluten: true } : {}),
+    ...(data.alcoolico === true ? { alcoolico: true } : {}),
+    ...(servePessoas !== undefined ? { serve_pessoas: servePessoas } : {}),
   };
 }
 
@@ -155,6 +174,7 @@ function buildItemExtrasForFirestore(item: Partial<MenuItem>): Record<string, un
   const rawSkin = clampStr(item.tipo_pele, 40).toLowerCase();
   const tipoPele = rawSkin === 'oleosa' || rawSkin === 'seca' || rawSkin === 'mista' ? rawSkin : '';
   const tom = clampStr(item.tom, 40);
+  const servePessoas = sanitizeServeCount(item.serve_pessoas);
   return {
     ...(safePara ? { para: safePara } : {}),
     ...(safePortePeso ? { portePeso: safePortePeso } : {}),
@@ -165,6 +185,11 @@ function buildItemExtrasForFirestore(item: Partial<MenuItem>): Record<string, un
     ...(volume ? { volume } : {}),
     ...(tipoPele ? { tipoPele } : {}),
     ...(tom ? { tom } : {}),
+    ...(item.vegetariano === true ? { vegetariano: true } : {}),
+    ...(item.picante === true ? { picante: true } : {}),
+    ...(item.sem_gluten === true ? { semGluten: true } : {}),
+    ...(item.alcoolico === true ? { alcoolico: true } : {}),
+    ...(servePessoas !== undefined ? { servePessoas } : {}),
   };
 }
 
@@ -236,6 +261,12 @@ function mapDocToSummary(id: string, data: DocumentData): MenuSummary {
     reviewsEnabled: data.reviewsEnabled !== false,
     ...(sanitizeOptionalPrice(data.giftWrapPrice) !== undefined
       ? { giftWrapPrice: sanitizeOptionalPrice(data.giftWrapPrice) }
+      : {}),
+    ...(sanitizeStorePaymentConfig(data.paymentConfig)
+      ? { paymentConfig: sanitizeStorePaymentConfig(data.paymentConfig) }
+      : {}),
+    ...(sanitizeStoreRecebimento(data.recebimento)
+      ? { recebimento: sanitizeStoreRecebimento(data.recebimento) }
       : {}),
     publicado: data.publicado === false ? 0 : 1,
     criado_em: formatTs(data.createdAt),
@@ -442,6 +473,16 @@ async function syncPublishedSiteDocs(uid: string, menu: FullMenu): Promise<void>
       ? { giftWrapPrice: sanitizeOptionalPrice(menu.giftWrapPrice) }
       : isUpdate
         ? { giftWrapPrice: deleteField() }
+        : {}),
+    ...(storeType !== 'food' && sanitizeStorePaymentConfig(menu.paymentConfig)
+      ? { paymentConfig: sanitizeStorePaymentConfig(menu.paymentConfig) }
+      : isUpdate
+        ? { paymentConfig: deleteField() }
+        : {}),
+    ...(storeType !== 'food' && sanitizeStoreRecebimento(menu.recebimento)
+      ? { recebimento: sanitizeStoreRecebimento(menu.recebimento) }
+      : isUpdate
+        ? { recebimento: deleteField() }
         : {}),
     publicado: true,
     totalItens: stats.totalItens,
@@ -833,6 +874,7 @@ export async function createMenuInFirestore(
     theme?: SiteThemeOverrides;
     modo_imagem: ImageMode;
     reviewsEnabled?: boolean;
+    recebimento?: StoreRecebimento;
     publicado: boolean;
     categorias: MenuCategory[];
   }
@@ -937,6 +979,9 @@ export async function createMenuInFirestore(
     ...(sanitizedTheme ? { theme: sanitizedTheme } : {}),
     modoImagem,
     reviewsEnabled: payload.reviewsEnabled !== false,
+    ...(storeType !== 'food' && sanitizeStoreRecebimento(payload.recebimento)
+      ? { recebimento: sanitizeStoreRecebimento(payload.recebimento) }
+      : {}),
     publicado: shouldPublish,
     totalItens: stats.totalItens,
     itensComImagem: stats.itensComImagem,
@@ -1163,6 +1208,8 @@ export async function updateMenuInFirestore(
     modo_imagem: ImageMode;
     reviewsEnabled: boolean;
     giftWrapPrice: number | null;
+    paymentConfig: StorePaymentConfig | null;
+    recebimento: StoreRecebimento | null;
     publicado: boolean;
   }>
 ): Promise<FullMenu> {
@@ -1219,6 +1266,16 @@ export async function updateMenuInFirestore(
         ? sanitizeOptionalPrice(payload.giftWrapPrice) !== undefined
           ? { giftWrapPrice: sanitizeOptionalPrice(payload.giftWrapPrice) }
           : { giftWrapPrice: deleteField() }
+        : {}),
+      ...(payload.paymentConfig !== undefined
+        ? sanitizeStorePaymentConfig(payload.paymentConfig)
+          ? { paymentConfig: sanitizeStorePaymentConfig(payload.paymentConfig) }
+          : { paymentConfig: deleteField() }
+        : {}),
+      ...(payload.recebimento !== undefined
+        ? sanitizeStoreRecebimento(payload.recebimento)
+          ? { recebimento: sanitizeStoreRecebimento(payload.recebimento) }
+          : { recebimento: deleteField() }
         : {}),
       modoImagem: normalizeImageMode(payload.modo_imagem ?? existing.modo_imagem),
       reviewsEnabled: payload.reviewsEnabled === undefined ? existing.reviewsEnabled !== false : Boolean(payload.reviewsEnabled),

@@ -3,8 +3,9 @@
  * Definições TypeScript compartilhadas no frontend do MenuForge.
  */
 
+import type { StorePaymentConfig, StoreRecebimento } from '../shared/storeOrders.ts';
 import type { StoreType } from '../shared/storeTypes.ts';
-export type { StoreType };
+export type { StorePaymentConfig, StoreRecebimento, StoreType };
 export type ThemeModel = 'japones' | 'brasileiro' | 'arabe' | 'neutro' | 'bar-hamburgueria';
 export type ImageMode = 'all' | 'none' | 'pick';
 export type ImageSource = 'none' | 'stock' | 'upload';
@@ -49,6 +50,11 @@ export interface MenuItem {
   volume?: string;
   tipo_pele?: string;
   tom?: string;
+  vegetariano?: boolean;
+  picante?: boolean;
+  sem_gluten?: boolean;
+  alcoolico?: boolean;
+  serve_pessoas?: number;
 }
 
 export interface MenuCategory {
@@ -87,6 +93,8 @@ export interface MenuSummary {
   reviews_enabled?: number;
   reviewsEnabled?: boolean;
   giftWrapPrice?: number;
+  paymentConfig?: StorePaymentConfig;
+  recebimento?: StoreRecebimento;
   publicado: number;
   criado_em: string;
   atualizado_em: string;

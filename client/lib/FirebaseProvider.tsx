@@ -135,7 +135,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      if (!user) {
+      if (!user || user.isAnonymous) {
         setFirebaseUser(null);
         setIsEmailVerified(false);
         setIsAuthorized(false);

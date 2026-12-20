@@ -9,6 +9,7 @@ import { api } from '../lib/api.ts';
 import { useFirebaseAuth } from '../lib/FirebaseProvider.tsx';
 import { getPublishedSiteBySlugFromFirestore } from '../lib/firestoreMenus.ts';
 import { getSiteThumbnailsCached } from '../lib/firestorePhotos.ts';
+import { getRatingsSummaryCached, type SiteRatingsSummary } from '../lib/firestoreReviews.ts';
 import { createSiteAnalyticsTracker, type SiteAnalyticsTracker } from '../lib/siteAnalytics.ts';
 import type { FullMenu } from '../types.ts';
 import { MenuPreviewRenderer } from './MenuPreviewRenderer.tsx';
@@ -21,6 +22,7 @@ export function PublicMenuPage({ slug }: PublicMenuPageProps) {
   const { authReady, firebaseUser } = useFirebaseAuth();
   const [menu, setMenu] = useState<FullMenu | null>(null);
   const [thumbMap, setThumbMap] = useState<Record<string, string>>({});
+  const [ratingsSummary, setRatingsSummary] = useState<SiteRatingsSummary | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const trackerRef = useRef<SiteAnalyticsTracker | null>(null);
@@ -32,13 +34,15 @@ export function PublicMenuPage({ slug }: PublicMenuPageProps) {
 
     async function load() {
       const thumbsPromise = getSiteThumbnailsCached(slug);
+      const ratingsPromise = getRatingsSummaryCached(slug);
       try {
         const fromFirestore = await getPublishedSiteBySlugFromFirestore(slug);
         if (cancelled) return;
         if (fromFirestore) {
-          const thumbs = await thumbsPromise;
+          const [thumbs, summary] = await Promise.all([thumbsPromise, ratingsPromise]);
           if (cancelled) return;
           setThumbMap(thumbs);
+          setRatingsSummary(summary);
           setMenu(fromFirestore);
           document.title = `${fromFirestore.nome_restaurante} · sites.com`;
           return;
@@ -123,6 +127,7 @@ export function PublicMenuPage({ slug }: PublicMenuPageProps) {
       menu={menu}
       publicMode
       thumbMap={thumbMap}
+      ratingsSummary={ratingsSummary}
       onTrackItemOpen={(itemId) => trackerRef.current?.trackItemView(itemId)}
       onTrackAddToCart={() => trackerRef.current?.trackAddToCart()}
     />

@@ -3,16 +3,18 @@
  * Painel inicial da aba "Agendamentos" listando exclusivamente as agendas do dono logado,
  * com botão "Nova Agenda", acesso direto para gerenciar horários/reservas e link /a/:slug.
  */
-import { useState } from 'react';
-import { CalendarDays, ExternalLink, Eye, Loader2, Plus, Settings2, Shuffle, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CalendarDays, ExternalLink, Eye, Loader2, Plus, Settings2, Shuffle, Star, Trash2 } from 'lucide-react';
 import { AgendaThemeIcon } from '../../shared/agendamentoIcons.tsx';
 import {
+  formatAgendaRatingLabel,
   getAgendaVisualModel,
   getBusinessTypeConfig,
   type AgendaDoc,
+  type AgendaRatingSummary,
 } from '../../shared/agendamentoModels.ts';
 import { getAgendaExampleLabel } from '../../shared/exampleSites.ts';
-import { deleteAgendaInFirestore } from '../lib/firestoreAgendas.ts';
+import { deleteAgendaInFirestore, getAgendaRatingSummaryCached } from '../lib/firestoreAgendas.ts';
 
 interface AgendaDashboardProps {
   agendas: AgendaDoc[];
@@ -38,9 +40,36 @@ export function AgendaDashboard({
   const [confirmDeleteSlug, setConfirmDeleteSlug] = useState<string | null>(null);
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [summariesBySlug, setSummariesBySlug] = useState<Record<string, AgendaRatingSummary>>({});
   const exampleVisual = getAgendaVisualModel(exampleAgenda.visualModel);
   const exampleBusiness = getBusinessTypeConfig(exampleAgenda.businessType);
   const exampleLabel = getAgendaExampleLabel(exampleAgenda);
+
+  useEffect(() => {
+    let cancelled = false;
+    const targets = agendas.filter((a) => a.reviewsEnabled && a.slug);
+    if (targets.length === 0) return;
+
+    void Promise.all(
+      targets.map(async (a) => ({
+        slug: a.slug,
+        summary: await getAgendaRatingSummaryCached(a.slug),
+      }))
+    ).then((entries) => {
+      if (cancelled) return;
+      setSummariesBySlug((prev) => {
+        const next = { ...prev };
+        for (const entry of entries) {
+          next[entry.slug] = entry.summary;
+        }
+        return next;
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [agendas]);
 
   async function handleDelete(slug: string) {
     setDeletingSlug(slug);
@@ -223,6 +252,18 @@ export function AgendaDashboard({
                       Horários de {agenda.slotMinutos} min · cancelamento até{' '}
                       {Math.round(agenda.cancelamentoPrazoMin / 60)}h antes
                     </div>
+                    {agenda.reviewsEnabled && (() => {
+                      const rating = formatAgendaRatingLabel(summariesBySlug[agenda.slug]);
+                      return (
+                        <div className="inline-flex items-center gap-1 pt-0.5 text-xs font-semibold text-slate-800">
+                          <Star
+                            className="w-3.5 h-3.5 text-amber-500"
+                            fill={rating.hasRatings ? 'currentColor' : 'none'}
+                          />
+                          <span>{rating.label}</span>
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">

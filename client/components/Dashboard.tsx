@@ -32,6 +32,7 @@ import {
   unpublishMenuInFirestore,
 } from '../lib/firestoreMenus.ts';
 import { THEME_CATALOG, type EntityId, type FullMenu, type MenuSummary, type StoreType } from '../types.ts';
+import { getRecebimentoPublishMissing, resolveStoreRecebimento } from '../../shared/storeOrders.ts';
 import { getStoreConfig, resolveStoreVisualModel } from '../../shared/storeTypes.ts';
 import { getMenuExampleLabel, getMenuExamplePool } from '../../shared/exampleSites.ts';
 import { PublishModal } from './PublishModal.tsx';
@@ -115,6 +116,18 @@ export function Dashboard({
   }
 
   async function handleOneClickPublish(menu: MenuSummary) {
+    const cfg = getStoreConfig(menu.store_type || 'food');
+    if (cfg.isStore) {
+      const missing = getRecebimentoPublishMissing(
+        resolveStoreRecebimento(menu.recebimento, menu.paymentConfig)
+      );
+      if (missing.length > 0) {
+        const msg = `Falta: ${missing.join(', ')}`;
+        setPublishError(msg);
+        setErrorMsg(msg);
+        return;
+      }
+    }
     setPublishingId(menu.id);
     setErrorMsg(null);
     setPublishError(null);
